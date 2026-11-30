@@ -7,7 +7,6 @@ import {
     type ConfigurationWebsocketStreams,
     WebsocketApiResponse,
     Logger,
-    delay,
     randomString,
     validateTimeUnit,
     buildWebsocketAPIMessage,
@@ -82,6 +81,10 @@ export class WebsocketCommon extends WebsocketEventEmitter {
         isRenewal: boolean;
     }> = [];
     private queueProcessing: boolean = false;
+    private cancelQueueDelay?: () => void;
+    private connectionDisposed = false;
+    private disconnecting?: Promise<void>;
+    private readonly socketConnections = new Map<WebSocketClient, WebsocketConnection>();
     protected connectionTimers: Map<WebSocketClient, Set<TimerRecord>> = new Map();
     private mode: 'single' | 'pool';
     private poolSize: number;
@@ -97,6 +100,9 @@ export class WebsocketCommon extends WebsocketEventEmitter {
         // Socket errors are re-emitted on this emitter. Errors are already logged where they are received.
         this.on('error', () => {});
         this.connectionPool = connectionPool;
+        for (const connection of connectionPool) {
+            if (connection.ws) this.socketConnections.set(connection.ws, connection);
+        }
         this.mode = this.configuration?.mode ?? 'single';
         this.poolSize =
             this.mode === 'pool' && this.configuration?.poolSize ? this.configuration.poolSize : 1;
@@ -281,13 +287,25 @@ export class WebsocketCommon extends WebsocketEventEmitter {
         if (this.queueProcessing) return;
         this.queueProcessing = true;
 
-        while (this.connectionQueue.length > 0) {
-            const { connection, url, isRenewal } = this.connectionQueue.shift()!;
-            this.initConnect(url, isRenewal, connection);
-            await delay(throttleRate);
+        try {
+            while (!this.connectionDisposed && this.connectionQueue.length > 0) {
+                const { connection, url, isRenewal } = this.connectionQueue.shift()!;
+                this.initConnect(url, isRenewal, connection);
+                await new Promise<void>((resolve) => {
+                    const timer = setTimeout(() => {
+                        this.cancelQueueDelay = undefined;
+                        resolve();
+                    }, throttleRate);
+                    this.cancelQueueDelay = () => {
+                        clearTimeout(timer);
+                        this.cancelQueueDelay = undefined;
+                        resolve();
+                    };
+                });
+            }
+        } finally {
+            this.queueProcessing = false;
         }
-
-        this.queueProcessing = false;
     }
 
     /**
@@ -304,8 +322,54 @@ export class WebsocketCommon extends WebsocketEventEmitter {
         url: string,
         isRenewal: boolean
     ): void {
+        if (this.connectionDisposed || connection.closeInitiated) return;
         this.connectionQueue.push({ connection, url, isRenewal });
         this.processQueue();
+    }
+
+    protected get isDisposed(): boolean {
+        return this.connectionDisposed;
+    }
+
+    private stopReconnections(): Map<WebSocketClient, WebsocketConnection> {
+        this.connectionDisposed = true;
+        this.connectionQueue.length = 0;
+        this.cancelQueueDelay?.();
+
+        const sockets = new Map(this.socketConnections);
+        this.connectionPool.forEach((connection) => {
+            connection.closeInitiated = true;
+            connection.reconnectionPending = false;
+            connection.renewalPending = false;
+            connection.isSessionLoggedOn = false;
+            connection.sessionLogonReq = undefined;
+            connection.pendingSubscriptions = [];
+            if (connection.ws) sockets.set(connection.ws, connection);
+        });
+        for (const socket of this.connectionTimers.keys()) this.clearTimers(socket);
+        return sockets;
+    }
+
+    private abortSocket(socket: WebSocketClient): void {
+        if (socket.readyState === WebSocketClient.CLOSED) {
+            this.cleanup(socket);
+            return;
+        }
+        // Keep opening-promise listeners until termination reports its error/close.
+        socket.once('error', () => {});
+        socket.once('close', () => this.cleanup(socket));
+        socket.terminate();
+    }
+
+    protected abortConnect(): void {
+        if (this.connectionDisposed) return;
+        for (const [socket, connection] of this.stopReconnections()) {
+            connection.pendingRequests.forEach((request) =>
+                request.reject(new Error('Websocket connection is closed.'))
+            );
+            connection.pendingRequests.clear();
+            this.abortSocket(socket);
+        }
     }
 
     /**
@@ -323,6 +387,20 @@ export class WebsocketCommon extends WebsocketEventEmitter {
         connection: WebsocketConnection
     ): Promise<void> {
         if (!WebsocketConnectionToClose || !connection) return;
+        if (WebsocketConnectionToClose.readyState !== WebSocketClient.OPEN) {
+            const hasOpenSocket = Array.from(this.socketConnections).some(
+                ([socket, owner]) =>
+                    owner === connection && socket.readyState === WebSocketClient.OPEN
+            );
+            if (!hasOpenSocket) {
+                connection.pendingRequests.forEach((request) =>
+                    request.reject(new Error('Websocket connection is closed.'))
+                );
+                connection.pendingRequests.clear();
+            }
+            this.abortSocket(WebsocketConnectionToClose);
+            return;
+        }
 
         this.logger.debug(
             `Waiting for pending requests to complete before disconnecting websocket on connection ${connection.id}.`
@@ -412,6 +490,7 @@ export class WebsocketCommon extends WebsocketEventEmitter {
         if (ws) {
             ws.removeAllListeners();
             this.clearTimers(ws);
+            this.socketConnections.delete(ws);
         }
     }
 
@@ -469,6 +548,7 @@ export class WebsocketCommon extends WebsocketEventEmitter {
      * @returns A promise that resolves when all connections are established.
      */
     protected async connectPool(url: string, connections?: WebsocketConnection[]): Promise<void> {
+        if (this.connectionDisposed) throw new Error('Websocket connection is closed.');
         const pool = connections ?? this.connectionPool;
 
         const connectPromises = pool.map(
@@ -526,6 +606,7 @@ export class WebsocketCommon extends WebsocketEventEmitter {
         isRenewal: boolean = false,
         connection?: WebsocketConnection
     ) {
+        if (this.connectionDisposed) return;
         const targetConnection = connection || this.getConnection();
 
         if (targetConnection.renewalPending && isRenewal) {
@@ -545,6 +626,7 @@ export class WebsocketCommon extends WebsocketEventEmitter {
         }
 
         const ws = this.createWebSocket(url);
+        this.socketConnections.set(ws, targetConnection);
 
         this.logger.info(
             `Establishing Websocket connection with id ${targetConnection.id} to: ${url}`
@@ -640,29 +722,24 @@ export class WebsocketCommon extends WebsocketEventEmitter {
     }
 
     /**
-     * Disconnects from the WebSocket server.
-     * If there is no active connection, a warning is logged.
-     * Otherwise, all connections in the connection pool are closed gracefully,
-     * and a message is logged indicating that the connection has been disconnected.
+     * Stops the connection lifetime, including offline retries and pending renewals.
+     * Open sockets finish pending requests before closing; opening sockets are aborted.
      * @returns A Promise that resolves when all connections have been closed.
      * @throws Error if the WebSocket client is not set.
      */
     async disconnect(): Promise<void> {
+        if (this.disconnecting) return this.disconnecting;
         if (!this.isConnected()) this.logger.warn('No connection to close.');
-        else {
-            this.connectionPool.forEach((connection) => {
-                connection.closeInitiated = true;
-                connection.isSessionLoggedOn = false;
-                connection.sessionLogonReq = undefined;
-            });
 
-            const disconnectPromises = this.connectionPool.map((connection: WebsocketConnection) =>
-                this.closeConnectionGracefully(connection.ws!, connection)
-            );
-
-            await Promise.all(disconnectPromises);
+        const sockets = this.stopReconnections();
+        this.disconnecting = Promise.all(
+            Array.from(sockets, ([socket, connection]) =>
+                this.closeConnectionGracefully(socket, connection)
+            )
+        ).then(() => {
             this.logger.info('Disconnected with Binance Websocket Server');
-        }
+        });
+        return this.disconnecting;
     }
 
     /**
@@ -853,6 +930,7 @@ export class WebsocketAPIBase extends WebsocketCommon {
      * @throws Error if connection times out
      */
     connect(): Promise<void> {
+        if (this.isDisposed) return Promise.reject(new Error('Websocket connection is closed.'));
         if (this.isConnected()) {
             this.logger.info('WebSocket connection already established');
             return Promise.resolve();
@@ -865,6 +943,7 @@ export class WebsocketAPIBase extends WebsocketCommon {
 
             const timeout = setTimeout(() => {
                 this.isConnecting = false;
+                this.abortConnect();
                 reject(new Error('Websocket connection timed out'));
             }, 10000);
 
@@ -875,6 +954,7 @@ export class WebsocketAPIBase extends WebsocketCommon {
                 })
                 .catch((error) => {
                     this.isConnecting = false;
+                    this.abortConnect();
                     reject(error);
                 })
                 .finally(() => {
@@ -1324,6 +1404,7 @@ export class WebsocketStreamsBase extends WebsocketCommon {
 
         return new Promise((resolve, reject) => {
             const timeout = setTimeout(() => {
+                this.abortConnect();
                 reject(new Error('Websocket connection timed out'));
             }, 10000);
 
@@ -1349,7 +1430,10 @@ export class WebsocketStreamsBase extends WebsocketCommon {
                     if (this.signedStreams && streams.length > 0) this.subscribe(streams);
                     resolve();
                 })
-                .catch((error) => reject(error))
+                .catch((error) => {
+                    this.abortConnect();
+                    reject(error);
+                })
                 .finally(() => clearTimeout(timeout));
         });
     }
@@ -1361,7 +1445,7 @@ export class WebsocketStreamsBase extends WebsocketCommon {
     async disconnect(): Promise<void> {
         this.streamCallbackMap.clear();
         this.streamConnectionMap.clear();
-        super.disconnect();
+        await super.disconnect();
     }
 
     /**

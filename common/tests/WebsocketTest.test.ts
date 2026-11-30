@@ -78,6 +78,7 @@ class TestWebsocketCommon extends WebsocketCommon {
 const createMockWebSocket = (state: number) =>
     Object.assign(new EventEmitter(), {
         close: jest.fn(),
+        terminate: jest.fn(),
         ping: jest.fn(),
         pong: jest.fn(),
         send: jest.fn((data: string | Buffer, cb?: (err?: Error) => void) => {
@@ -1781,6 +1782,7 @@ describe('WebsocketAPIBase', () => {
                 id: 'test-id1',
                 ws: Object.assign(new EventEmitter(), {
                     close: jest.fn(),
+                    terminate: jest.fn(),
                     ping: jest.fn(),
                     pong: jest.fn(),
                     send: jest.fn((data: string | Buffer, cb?: (err?: Error) => void) => {
@@ -1798,6 +1800,7 @@ describe('WebsocketAPIBase', () => {
                 id: 'test-id2',
                 ws: Object.assign(new EventEmitter(), {
                     close: jest.fn(),
+                    terminate: jest.fn(),
                     ping: jest.fn(),
                     pong: jest.fn(),
                     send: jest.fn((data: string | Buffer, cb?: (err?: Error) => void) => {
@@ -1815,6 +1818,7 @@ describe('WebsocketAPIBase', () => {
                 id: 'test-id3',
                 ws: Object.assign(new EventEmitter(), {
                     close: jest.fn(),
+                    terminate: jest.fn(),
                     ping: jest.fn(),
                     pong: jest.fn(),
                     send: jest.fn((data: string | Buffer, cb?: (err?: Error) => void) => {
