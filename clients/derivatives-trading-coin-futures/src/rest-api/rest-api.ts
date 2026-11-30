@@ -60,22 +60,28 @@ import type {
     AccountTradeListRequest,
     AllOrdersRequest,
     AutoCancelAllOpenOrdersRequest,
+    CancelAlgoOrderRequest,
+    CancelAllAlgoOpenOrdersRequest,
     CancelAllOpenOrdersRequest,
     CancelMultipleOrdersRequest,
     CancelOrderRequest,
     ChangeInitialLeverageRequest,
     ChangeMarginTypeRequest,
     ChangePositionModeRequest,
+    CurrentAllAlgoOpenOrdersRequest,
     CurrentAllOpenOrdersRequest,
     GetOrderModifyHistoryRequest,
     GetPositionMarginChangeHistoryRequest,
     ModifyIsolatedPositionMarginRequest,
     ModifyMultipleOrdersRequest,
     ModifyOrderRequest,
+    NewAlgoOrderRequest,
     NewOrderRequest,
     PlaceMultipleOrdersRequest,
     PositionAdlQuantileEstimationRequest,
     PositionInformationRequest,
+    QueryAlgoOrderRequest,
+    QueryAllAlgoOrdersRequest,
     QueryCurrentOpenOrderRequest,
     QueryOrderRequest,
     UsersForceOrdersRequest,
@@ -128,22 +134,28 @@ import type {
     AccountTradeListResponse,
     AllOrdersResponse,
     AutoCancelAllOpenOrdersResponse,
+    CancelAlgoOrderResponse,
+    CancelAllAlgoOpenOrdersResponse,
     CancelAllOpenOrdersResponse,
     CancelMultipleOrdersResponse,
     CancelOrderResponse,
     ChangeInitialLeverageResponse,
     ChangeMarginTypeResponse,
     ChangePositionModeResponse,
+    CurrentAllAlgoOpenOrdersResponse,
     CurrentAllOpenOrdersResponse,
     GetOrderModifyHistoryResponse,
     GetPositionMarginChangeHistoryResponse,
     ModifyIsolatedPositionMarginResponse,
     ModifyMultipleOrdersResponse,
     ModifyOrderResponse,
+    NewAlgoOrderResponse,
     NewOrderResponse,
     PlaceMultipleOrdersResponse,
     PositionAdlQuantileEstimationResponse,
     PositionInformationResponse,
+    QueryAlgoOrderResponse,
+    QueryAllAlgoOrdersResponse,
     QueryCurrentOpenOrderResponse,
     QueryOrderResponse,
     UsersForceOrdersResponse,
@@ -340,7 +352,7 @@ export class RestAPI {
      * Security Type: USER_DATA
      *
      * Notes:
-     * - Request Limitation is 8 times per month, shared by front end download page and rest api
+     * - The request limit is 100 times per month, shared across the front end download page and rest api, as well as between USDⓈ-M and COIN-M contracts.
      * - This endpoint uses the IP rate limit bucket and costs 1000 weight per call. The maximum is 2 calls per minute; the 3rd call within the same minute will trigger a ban.
      * - The time between `startTime` and `endTime` can not be longer than 1 year
      *
@@ -1229,6 +1241,49 @@ export class RestAPI {
     }
 
     /**
+     * Cancel an active algo (conditional) order, including TP/SL (Take Profit / Stop Loss) and trailing stop orders on COIN-M Futures.
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: TRADE
+     *
+     * Notes:
+     * - Either `algoId` or `clientAlgoId` must be sent.
+     *
+     * @summary Cancel Algo Order (TRADE)
+     * @param {CancelAlgoOrderRequest} requestParameters Request parameters.
+     *
+     * @returns {Promise<RestApiResponse<CancelAlgoOrderResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @see {@link https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-coin-m-futures/api/rest-api/trade#cancel-algo-order Binance API Documentation}
+     */
+    cancelAlgoOrder(
+        requestParameters: CancelAlgoOrderRequest = {}
+    ): Promise<RestApiResponse<CancelAlgoOrderResponse>> {
+        return this.tradeApi.cancelAlgoOrder(requestParameters);
+    }
+
+    /**
+     * Cancel all open algo (conditional) orders on a symbol, including TP/SL (Take Profit / Stop Loss) and trailing stop orders on COIN-M Futures.
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: TRADE
+     *
+     * @summary Cancel All Algo Open Orders (TRADE)
+     * @param {CancelAllAlgoOpenOrdersRequest} requestParameters Request parameters.
+     *
+     * @returns {Promise<RestApiResponse<CancelAllAlgoOpenOrdersResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @see {@link https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-coin-m-futures/api/rest-api/trade#cancel-all-algo-open-orders Binance API Documentation}
+     */
+    cancelAllAlgoOpenOrders(
+        requestParameters: CancelAllAlgoOpenOrdersRequest
+    ): Promise<RestApiResponse<CancelAllAlgoOpenOrdersResponse>> {
+        return this.tradeApi.cancelAllAlgoOpenOrders(requestParameters);
+    }
+
+    /**
      * Cancel All Open Orders
      *
      * Weight(IP): 1
@@ -1366,6 +1421,31 @@ export class RestAPI {
     }
 
     /**
+     * Get all open algo (conditional) orders on a symbol, including TP/SL (Take Profit / Stop Loss) and trailing stop orders on COIN-M Futures.
+     *
+     * Weight: **1** for a single symbol; **40** when the symbol parameter is omitted
+     *
+     **Careful** when accessing this with no symbol.
+     *
+     * Security Type: USER_DATA
+     *
+     * Notes:
+     * - If the symbol is not sent, orders for all symbols will be returned in an array.
+     *
+     * @summary Current All Algo Open Orders (USER_DATA)
+     * @param {CurrentAllAlgoOpenOrdersRequest} requestParameters Request parameters.
+     *
+     * @returns {Promise<RestApiResponse<CurrentAllAlgoOpenOrdersResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @see {@link https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-coin-m-futures/api/rest-api/trade#current-all-algo-open-orders Binance API Documentation}
+     */
+    currentAllAlgoOpenOrders(
+        requestParameters: CurrentAllAlgoOpenOrdersRequest = {}
+    ): Promise<RestApiResponse<CurrentAllAlgoOpenOrdersResponse>> {
+        return this.tradeApi.currentAllAlgoOpenOrders(requestParameters);
+    }
+
+    /**
      * Get all open orders on a symbol. **Careful** when accessing this with no symbol.
      *
      * Weight(IP): null
@@ -1484,7 +1564,7 @@ export class RestAPI {
     /**
      * Order modify function, currently only LIMIT order modification is supported, modified orders will be reordered in the match queue
      *
-     * Weight(IP): 1
+     * Weight(IP): 0
      *
      * Security Type: TRADE
      *
@@ -1511,6 +1591,55 @@ export class RestAPI {
     }
 
     /**
+     * Send in a new algo (conditional) order. Use this endpoint to place **TP/SL (Take Profit / Stop Loss)** and trailing stop orders on COIN-M Futures. Supported order types under `algoType=CONDITIONAL` are `STOP_MARKET`, `TAKE_PROFIT_MARKET`, `STOP`, `TAKE_PROFIT`, and `TRAILING_STOP_MARKET`.
+     *
+     * Weight: 1 on 10s order rate limit(X-MBX-ORDER-COUNT-10S);
+     * 1 on 1min order rate limit(X-MBX-ORDER-COUNT-1M);
+     * 0 on IP rate limit(x-mbx-used-weight-1m)
+     *
+     * Security Type: TRADE
+     *
+     * Notes:
+     * - Algo order with type `STOP`, parameter `timeInForce` can be sent (default `GTC`).
+     * - Algo order with type `TAKE_PROFIT`, parameter `timeInForce` can be sent ( default `GTC`).
+     * - Condition orders will be triggered when:
+     * - If parameter`priceProtect`is sent as true:
+     * - when price reaches the `triggerPrice` ，the difference rate between "MARK_PRICE" and "CONTRACT_PRICE" cannot be larger than the "triggerProtect" of the symbol
+     * - "triggerProtect" of a symbol can be got from `GET /dapi/v1/exchangeInfo`
+     * - `STOP`, `STOP_MARKET`:
+     * - BUY: latest price ("MARK_PRICE" or "CONTRACT_PRICE") >= `triggerPrice`
+     * - SELL: latest price ("MARK_PRICE" or "CONTRACT_PRICE") <= `triggerPrice`
+     * - `TAKE_PROFIT`, `TAKE_PROFIT_MARKET`:
+     * - BUY: latest price ("MARK_PRICE" or "CONTRACT_PRICE") <= `triggerPrice`
+     * - SELL: latest price ("MARK_PRICE" or "CONTRACT_PRICE") >= `triggerPrice`
+     * - `TRAILING_STOP_MARKET`:
+     * - BUY: the lowest price after order placed <= `activatePrice`, and the latest price >= the lowest price * (1 + `callbackRate`)
+     * - SELL: the highest price after order placed >= `activatePrice`, and the latest price <= the highest price * (1 - `callbackRate`)
+     * - For `TRAILING_STOP_MARKET`, if you got such error code. > `{"code": -2021, "msg": "Order would immediately trigger."}` > means that the parameters you send do not meet the following requirements:
+     * - BUY: `activatePrice` should be smaller than latest price.
+     * - SELL: `activatePrice` should be larger than latest price.
+     * - `STOP_MARKET`, `TAKE_PROFIT_MARKET` with `closePosition`=`true`:
+     * - Follow the same rules for condition orders.
+     * - If triggered，**close all** current long position( if `SELL`) or current short position( if `BUY`).
+     * - Cannot be used with `quantity` parameter
+     * - Cannot be used with `reduceOnly` parameter
+     * - In Hedge Mode,cannot be used with `BUY` orders in `LONG` position side. and cannot be used with `SELL` orders in `SHORT` position side
+     * - `selfTradePreventionMode` is only effective when `timeInForce` set to `IOC` or `GTC`.
+     *
+     * @summary New Algo Order (TRADE)
+     * @param {NewAlgoOrderRequest} requestParameters Request parameters.
+     *
+     * @returns {Promise<RestApiResponse<NewAlgoOrderResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @see {@link https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-coin-m-futures/api/rest-api/trade#new-algo-order Binance API Documentation}
+     */
+    newAlgoOrder(
+        requestParameters: NewAlgoOrderRequest
+    ): Promise<RestApiResponse<NewAlgoOrderResponse>> {
+        return this.tradeApi.newAlgoOrder(requestParameters);
+    }
+
+    /**
      * Send in a new order.
      *
      * Weight: 1 on 1min order rate limit(X-MBX-ORDER-COUNT-1M)
@@ -1528,13 +1657,13 @@ export class RestAPI {
      * - "triggerProtect" of a symbol can be got from `GET /dapi/v1/exchangeInfo`
      * - `STOP`, `STOP_MARKET`:
      * - BUY: latest price ("MARK_PRICE" or "CONTRACT_PRICE") >= `stopPrice`
-     * - SELL: latest price ("MARK_PRICE" or "CONTRACT_PRICE")
-     * -`TAKE_PROFIT`, `TAKE_PROFIT_MARKET`:
-     * - BUY: latest price ("MARK_PRICE" or "CONTRACT_PRICE")
+     * - SELL: latest price ("MARK_PRICE" or "CONTRACT_PRICE") <= `stopPrice`
+     * - `TAKE_PROFIT`, `TAKE_PROFIT_MARKET`:
+     * - BUY: latest price ("MARK_PRICE" or "CONTRACT_PRICE") <= `stopPrice`
      * - SELL: latest price ("MARK_PRICE" or "CONTRACT_PRICE") >= `stopPrice`
      * - `TRAILING_STOP_MARKET`:
-     * - BUY: the lowest price after order placed ``= the lowest price * (1 + `callbackRate`)
-     * - SELL: the highest price after order placed >= `activationPrice`, and the latest price
+     * - BUY: the lowest price after order placed <= `activationPrice`, and the latest price >= the lowest price * (1 + `callbackRate`)
+     * - SELL: the highest price after order placed >= `activationPrice`, and the latest price <= the highest price * (1 - `callbackRate`)
      *
      * - For `TRAILING_STOP_MARKET`, if you got such error code. > `{"code": -2021, "msg": "Order would immediately trigger."}` > means that the parameters you send do not meet the following requirements:
      * - BUY: `activationPrice` should be smaller than latest price.
@@ -1642,6 +1771,62 @@ export class RestAPI {
         requestParameters: PositionInformationRequest = {}
     ): Promise<RestApiResponse<PositionInformationResponse>> {
         return this.tradeApi.positionInformation(requestParameters);
+    }
+
+    /**
+     * Check the status of an algo (conditional) order, such as TP/SL (Take Profit / Stop Loss) or trailing stop orders on COIN-M Futures.
+     *
+     * These orders will not be found:
+     * order status is `CANCELED` or `EXPIRED` **AND** order has NO filled trade **AND** created time + 3 days < current time
+     * order create time + 90 days < current time
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: USER_DATA
+     *
+     * Notes:
+     * - Either `algoId` or `clientAlgoId` must be sent.
+     * - `algoId` is self-increment for each specific `symbol`
+     *
+     * @summary Query Algo Order (USER_DATA)
+     * @param {QueryAlgoOrderRequest} requestParameters Request parameters.
+     *
+     * @returns {Promise<RestApiResponse<QueryAlgoOrderResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @see {@link https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-coin-m-futures/api/rest-api/trade#query-algo-order Binance API Documentation}
+     */
+    queryAlgoOrder(
+        requestParameters: QueryAlgoOrderRequest = {}
+    ): Promise<RestApiResponse<QueryAlgoOrderResponse>> {
+        return this.tradeApi.queryAlgoOrder(requestParameters);
+    }
+
+    /**
+     * Get all algo (conditional) orders — active, CANCELED, TRIGGERED, or FINISHED — including TP/SL (Take Profit / Stop Loss) and trailing stop orders on COIN-M Futures.
+     *
+     * These orders will not be found:
+     * order status is `CANCELED` or `EXPIRED` **AND** order has NO filled trade **AND** created time + 3 days < current time
+     * order create time + 90 days < current time
+     *
+     * Weight(IP): 5
+     *
+     * Security Type: USER_DATA
+     *
+     * Notes:
+     * - If `algoId` is set, it will get orders >= that `algoId`. Otherwise most recent orders are returned.
+     * - The query time period must be less than 7 days( default as the recent 7 days).
+     *
+     * @summary Query All Algo Orders (USER_DATA)
+     * @param {QueryAllAlgoOrdersRequest} requestParameters Request parameters.
+     *
+     * @returns {Promise<RestApiResponse<QueryAllAlgoOrdersResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @see {@link https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-coin-m-futures/api/rest-api/trade#query-all-algo-orders Binance API Documentation}
+     */
+    queryAllAlgoOrders(
+        requestParameters: QueryAllAlgoOrdersRequest
+    ): Promise<RestApiResponse<QueryAllAlgoOrdersResponse>> {
+        return this.tradeApi.queryAllAlgoOrders(requestParameters);
     }
 
     /**

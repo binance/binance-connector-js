@@ -13,8 +13,10 @@
 
 import { WebsocketAPIBase, WebsocketApiResponse, WebsocketSendMsgOptions } from '@binance/common';
 import type {
+    CancelAlgoOrderResponse,
     CancelOrderResponse,
     ModifyOrderResponse,
+    NewAlgoOrderResponse,
     NewOrderResponse,
     PositionInformationResponse,
     QueryOrderResponse,
@@ -26,6 +28,26 @@ import type {
  * @interface TradeApi
  */
 export interface TradeApiInterface {
+    /**
+     * Cancel an active algo order.
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: TRADE
+     *
+     * Notes:
+     * - Either `algoId` or `clientAlgoId` must be sent.
+     *
+     * @summary Cancel Algo Order (TRADE)
+     * @param {CancelAlgoOrderRequest} requestParameters Request parameters.
+     *
+     * @returns {Promise<CancelAlgoOrderResponse>}
+     * @memberof TradeApiInterface
+     */
+    cancelAlgoOrder(
+        requestParameters?: CancelAlgoOrderRequest
+    ): Promise<WebsocketApiResponse<CancelAlgoOrderResponse>>;
+
     /**
      * Cancel an active order.
      *
@@ -52,7 +74,7 @@ export interface TradeApiInterface {
      *
      * Weight: 1 on 10s order rate limit(X-MBX-ORDER-COUNT-10S);
      * 1 on 1min order rate limit(X-MBX-ORDER-COUNT-1M);
-     * 1 on IP rate limit(x-mbx-used-weight-1m)
+     * 0 on IP rate limit(x-mbx-used-weight-1m)
      *
      * Security Type: TRADE
      *
@@ -74,6 +96,93 @@ export interface TradeApiInterface {
     modifyOrder(
         requestParameters: ModifyOrderRequest
     ): Promise<WebsocketApiResponse<ModifyOrderResponse>>;
+
+    /**
+     * Send in a new algo order.
+     *
+     * Weight(IP): 0
+     *
+     * Security Type: TRADE
+     *
+     * Notes:
+     * - Condition orders will be triggered when:
+     *
+     * >
+     *
+     * - If parameter`priceProtect`is sent as true:
+     *
+     * - when price reaches the `triggerPrice` ，the difference rate between
+     * "MARK_PRICE" and "CONTRACT_PRICE" cannot be larger than the
+     * "triggerProtect" of the symbol
+     *
+     * - "triggerProtect" of a symbol can be got from `GET
+     * /dapi/v1/exchangeInfo`
+     *
+     * >
+     *
+     * - `STOP`, `STOP_MARKET`:
+     *
+     * - BUY: latest price ("MARK_PRICE" or "CONTRACT_PRICE") >= `triggerPrice`
+     *
+     * - SELL: latest price ("MARK_PRICE" or "CONTRACT_PRICE") <=
+     * `triggerPrice`
+     *
+     * - `TAKE_PROFIT`, `TAKE_PROFIT_MARKET`:
+     *
+     * - BUY: latest price ("MARK_PRICE" or "CONTRACT_PRICE") <= `triggerPrice`
+     *
+     * - SELL: latest price ("MARK_PRICE" or "CONTRACT_PRICE") >=
+     * `triggerPrice`
+     *
+     * - `TRAILING_STOP_MARKET`:
+     *
+     * - BUY: the lowest price after order placed <= `activatePrice`, and the
+     * latest price >= the lowest price * (1 + `callbackRate`)
+     *
+     * - SELL: the highest price after order placed >= `activatePrice`, and the
+     * latest price <= the highest price * (1 - `callbackRate`)
+     *
+     * >
+     *
+     * - For `TRAILING_STOP_MARKET`, if you got such error code.
+     *
+     * >   ``{"code": -2021, "msg": "Order would immediately trigger."}``
+     *
+     * >   means that the parameters you send do not meet the following
+     * requirements:
+     *
+     * - BUY: `activatePrice` should be smaller than latest price.
+     *
+     * - SELL: `activatePrice` should be larger than latest price.
+     *
+     * >
+     *
+     * - `STOP_MARKET`, `TAKE_PROFIT_MARKET` with `closePosition`=`true`:
+     *
+     * - Follow the same rules for condition orders.
+     *
+     * - If triggered，**close all** current long position( if `SELL`) or
+     * current short position( if `BUY`).
+     *
+     * - Cannot be used with `quantity` parameter
+     *
+     * - Cannot be used with `reduceOnly` parameter
+     *
+     * - In Hedge Mode,cannot be used with `BUY` orders in `LONG` position
+     * side. and cannot be used with `SELL` orders in `SHORT` position side
+     *
+     * - `selfTradePreventionMode` is only effective when `timeInForce` set to
+     * `IOC` or `GTC`.
+     *
+     * @summary New Algo Order (TRADE)
+     * @param {NewAlgoOrderRequest} requestParameters Request parameters.
+     *
+     * @returns {Promise<NewAlgoOrderResponse>}
+     * @memberof TradeApiInterface
+     */
+    newAlgoOrder(
+        requestParameters: NewAlgoOrderRequest
+    ): Promise<WebsocketApiResponse<NewAlgoOrderResponse>>;
 
     /**
      * Send in a new order.
@@ -162,6 +271,40 @@ export interface TradeApiInterface {
     queryOrder(
         requestParameters: QueryOrderRequest
     ): Promise<WebsocketApiResponse<QueryOrderResponse>>;
+}
+
+/**
+ * Request parameters for cancelAlgoOrder operation in TradeApi.
+ * @interface CancelAlgoOrderRequest
+ */
+export interface CancelAlgoOrderRequest {
+    /**
+     * Id.
+     * @type {string}
+     * @memberof TradeApiCancelAlgoOrder
+     */
+    readonly id?: string;
+
+    /**
+     * Algo Id.
+     * @type {number | bigint}
+     * @memberof TradeApiCancelAlgoOrder
+     */
+    readonly algoId?: number | bigint;
+
+    /**
+     * Client Algo Id.
+     * @type {string}
+     * @memberof TradeApiCancelAlgoOrder
+     */
+    readonly clientAlgoId?: string;
+
+    /**
+     * Recv Window.
+     * @type {number | bigint}
+     * @memberof TradeApiCancelAlgoOrder
+     */
+    readonly recvWindow?: number | bigint;
 }
 
 /**
@@ -277,6 +420,159 @@ export interface ModifyOrderRequest {
      *
      * @type {number | bigint}
      * @memberof TradeApiModifyOrder
+     */
+    readonly recvWindow?: number | bigint;
+}
+
+/**
+ * Request parameters for newAlgoOrder operation in TradeApi.
+ * @interface NewAlgoOrderRequest
+ */
+export interface NewAlgoOrderRequest {
+    /**
+     * Only support `CONDITIONAL`
+     * @type {'CONDITIONAL'}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly algoType: NewAlgoOrderAlgoTypeEnum;
+
+    /**
+     * Symbol.
+     * @type {string}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly symbol: string;
+
+    /**
+     * Side.
+     * @type {'BUY' | 'SELL'}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly side: NewAlgoOrderSideEnum;
+
+    /**
+     * For `CONDITIONAL` algoType, `STOP_MARKET`/`TAKE_PROFIT_MARKET`/`STOP`/`TAKE_PROFIT`/`TRAILING_STOP_MARKET` as order type
+     * @type {'STOP_MARKET' | 'TAKE_PROFIT_MARKET' | 'STOP' | 'TAKE_PROFIT' | 'TRAILING_STOP_MARKET'}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly type: NewAlgoOrderTypeEnum;
+
+    /**
+     * Id.
+     * @type {string}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly id?: string;
+
+    /**
+     * Default BOTH for One-way Mode ; LONG or SHORT for Hedge Mode. It must be sent in Hedge Mode.
+     * @type {'BOTH' | 'LONG' | 'SHORT'}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly positionSide?: NewAlgoOrderPositionSideEnum;
+
+    /**
+     * `IOC` or `GTC` or `FOK` or `GTX`, default `GTC`
+     * @type {'IOC' | 'GTC' | 'FOK' | 'GTX'}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly timeInForce?: NewAlgoOrderTimeInForceEnum;
+
+    /**
+     * quantity measured by contract number, Cannot be sent with `closePosition`=`true`(Close-All)
+     * @type {number}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly quantity?: number;
+
+    /**
+     * Price.
+     * @type {number}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly price?: number;
+
+    /**
+     * Trigger Price.
+     * @type {number}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly triggerPrice?: number;
+
+    /**
+     * triggerPrice triggered by: `MARK_PRICE`, `CONTRACT_PRICE`. Default `CONTRACT_PRICE`
+     * @type {'MARK_PRICE' | 'CONTRACT_PRICE'}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly workingType?: NewAlgoOrderWorkingTypeEnum;
+
+    /**
+     * only available for LIMIT/STOP/TAKE_PROFIT order; Can't be passed together with price
+     * @type {'OPPONENT' | 'OPPONENT_5' | 'OPPONENT_10' | 'OPPONENT_20' | 'QUEUE' | 'QUEUE_5' | 'QUEUE_10' | 'QUEUE_20'}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly priceMatch?: NewAlgoOrderPriceMatchEnum;
+
+    /**
+     * Close-All，used with STOP_MARKET or TAKE_PROFIT_MARKET.
+     * @type {'true' | 'false'}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly closePosition?: NewAlgoOrderClosePositionEnum;
+
+    /**
+     * Used with STOP_MARKET or TAKE_PROFIT_MARKET order. when price reaches the triggerPrice ，the difference rate between "MARK_PRICE" and "CONTRACT_PRICE" cannot be larger than the Price Protection Threshold of the symbol.
+     * @type {'true' | 'false'}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly priceProtect?: NewAlgoOrderPriceProtectEnum;
+
+    /**
+     * Cannot be sent in Hedge Mode; cannot be sent with closePosition=true
+     * @type {'true' | 'false'}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly reduceOnly?: NewAlgoOrderReduceOnlyEnum;
+
+    /**
+     * Used with TRAILING_STOP_MARKET orders, default as the latest price(supporting different workingType)
+     * @type {number}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly activatePrice?: number;
+
+    /**
+     * Used with TRAILING_STOP_MARKET orders
+     * @type {number}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly callbackRate?: number;
+
+    /**
+     * A unique id among open orders. Automatically generated if not sent. Can only be string following the rule: `^[\.A-Z\:/a-z0-9_-]{1,36}$`
+     * @type {string}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly clientAlgoId?: string;
+
+    /**
+     * "ACK", "RESULT", default "ACK"
+     * @type {'ACK' | 'RESULT'}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly newOrderRespType?: NewAlgoOrderNewOrderRespTypeEnum;
+
+    /**
+     * `EXPIRE_TAKER`: expire taker order when STP triggers/ `EXPIRE_MAKER`: expire maker order when STP triggers/ `EXPIRE_BOTH`: expire both orders when STP triggers; default `NONE`
+     * @type {'NONE' | 'EXPIRE_TAKER' | 'EXPIRE_BOTH' | 'EXPIRE_MAKER'}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly selfTradePreventionMode?: NewAlgoOrderSelfTradePreventionModeEnum;
+
+    /**
+     * Recv Window.
+     * @type {number | bigint}
+     * @memberof TradeApiNewAlgoOrder
      */
     readonly recvWindow?: number | bigint;
 }
@@ -515,6 +811,32 @@ export class TradeApi implements TradeApiInterface {
     }
 
     /**
+     * Cancel an active algo order.
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: TRADE
+     *
+     * Notes:
+     * - Either `algoId` or `clientAlgoId` must be sent.
+     *
+     * @summary Cancel Algo Order (TRADE)
+     * @param {CancelAlgoOrderRequest} requestParameters Request parameters.
+     * @returns {Promise<CancelAlgoOrderResponse>}
+     * @memberof TradeApi
+     * @see {@link https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-coin-m-futures/api/ws-api/trade#cancel-algo-order Binance API Documentation}
+     */
+    public cancelAlgoOrder(
+        requestParameters: CancelAlgoOrderRequest = {}
+    ): Promise<WebsocketApiResponse<CancelAlgoOrderResponse>> {
+        return this.websocketBase.sendMessage<CancelAlgoOrderResponse>(
+            '/algoOrder.cancel'.slice(1),
+            requestParameters as unknown as WebsocketSendMsgOptions,
+            { isSigned: true, withApiKey: false }
+        );
+    }
+
+    /**
      * Cancel an active order.
      *
      * Weight(IP): 1
@@ -546,7 +868,7 @@ export class TradeApi implements TradeApiInterface {
      *
      * Weight: 1 on 10s order rate limit(X-MBX-ORDER-COUNT-10S);
      * 1 on 1min order rate limit(X-MBX-ORDER-COUNT-1M);
-     * 1 on IP rate limit(x-mbx-used-weight-1m)
+     * 0 on IP rate limit(x-mbx-used-weight-1m)
      *
      * Security Type: TRADE
      *
@@ -570,6 +892,99 @@ export class TradeApi implements TradeApiInterface {
     ): Promise<WebsocketApiResponse<ModifyOrderResponse>> {
         return this.websocketBase.sendMessage<ModifyOrderResponse>(
             '/order.modify'.slice(1),
+            requestParameters as unknown as WebsocketSendMsgOptions,
+            { isSigned: true, withApiKey: false }
+        );
+    }
+
+    /**
+     * Send in a new algo order.
+     *
+     * Weight(IP): 0
+     *
+     * Security Type: TRADE
+     *
+     * Notes:
+     * - Condition orders will be triggered when:
+     *
+     * >
+     *
+     * - If parameter`priceProtect`is sent as true:
+     *
+     * - when price reaches the `triggerPrice` ，the difference rate between
+     * "MARK_PRICE" and "CONTRACT_PRICE" cannot be larger than the
+     * "triggerProtect" of the symbol
+     *
+     * - "triggerProtect" of a symbol can be got from `GET
+     * /dapi/v1/exchangeInfo`
+     *
+     * >
+     *
+     * - `STOP`, `STOP_MARKET`:
+     *
+     * - BUY: latest price ("MARK_PRICE" or "CONTRACT_PRICE") >= `triggerPrice`
+     *
+     * - SELL: latest price ("MARK_PRICE" or "CONTRACT_PRICE") <=
+     * `triggerPrice`
+     *
+     * - `TAKE_PROFIT`, `TAKE_PROFIT_MARKET`:
+     *
+     * - BUY: latest price ("MARK_PRICE" or "CONTRACT_PRICE") <= `triggerPrice`
+     *
+     * - SELL: latest price ("MARK_PRICE" or "CONTRACT_PRICE") >=
+     * `triggerPrice`
+     *
+     * - `TRAILING_STOP_MARKET`:
+     *
+     * - BUY: the lowest price after order placed <= `activatePrice`, and the
+     * latest price >= the lowest price * (1 + `callbackRate`)
+     *
+     * - SELL: the highest price after order placed >= `activatePrice`, and the
+     * latest price <= the highest price * (1 - `callbackRate`)
+     *
+     * >
+     *
+     * - For `TRAILING_STOP_MARKET`, if you got such error code.
+     *
+     * >   ``{"code": -2021, "msg": "Order would immediately trigger."}``
+     *
+     * >   means that the parameters you send do not meet the following
+     * requirements:
+     *
+     * - BUY: `activatePrice` should be smaller than latest price.
+     *
+     * - SELL: `activatePrice` should be larger than latest price.
+     *
+     * >
+     *
+     * - `STOP_MARKET`, `TAKE_PROFIT_MARKET` with `closePosition`=`true`:
+     *
+     * - Follow the same rules for condition orders.
+     *
+     * - If triggered，**close all** current long position( if `SELL`) or
+     * current short position( if `BUY`).
+     *
+     * - Cannot be used with `quantity` parameter
+     *
+     * - Cannot be used with `reduceOnly` parameter
+     *
+     * - In Hedge Mode,cannot be used with `BUY` orders in `LONG` position
+     * side. and cannot be used with `SELL` orders in `SHORT` position side
+     *
+     * - `selfTradePreventionMode` is only effective when `timeInForce` set to
+     * `IOC` or `GTC`.
+     *
+     * @summary New Algo Order (TRADE)
+     * @param {NewAlgoOrderRequest} requestParameters Request parameters.
+     * @returns {Promise<NewAlgoOrderResponse>}
+     * @memberof TradeApi
+     * @see {@link https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-coin-m-futures/api/ws-api/trade#new-algo-order Binance API Documentation}
+     */
+    public newAlgoOrder(
+        requestParameters: NewAlgoOrderRequest
+    ): Promise<WebsocketApiResponse<NewAlgoOrderResponse>> {
+        return this.websocketBase.sendMessage<NewAlgoOrderResponse>(
+            '/algoOrder.place'.slice(1),
             requestParameters as unknown as WebsocketSendMsgOptions,
             { isSigned: true, withApiKey: false }
         );
@@ -698,6 +1113,79 @@ export enum ModifyOrderPriceMatchEnum {
     QUEUE_5 = 'QUEUE_5',
     QUEUE_10 = 'QUEUE_10',
     QUEUE_20 = 'QUEUE_20',
+}
+
+export enum NewAlgoOrderAlgoTypeEnum {
+    CONDITIONAL = 'CONDITIONAL',
+}
+
+export enum NewAlgoOrderSideEnum {
+    BUY = 'BUY',
+    SELL = 'SELL',
+}
+
+export enum NewAlgoOrderTypeEnum {
+    STOP_MARKET = 'STOP_MARKET',
+    TAKE_PROFIT_MARKET = 'TAKE_PROFIT_MARKET',
+    STOP = 'STOP',
+    TAKE_PROFIT = 'TAKE_PROFIT',
+    TRAILING_STOP_MARKET = 'TRAILING_STOP_MARKET',
+}
+
+export enum NewAlgoOrderPositionSideEnum {
+    BOTH = 'BOTH',
+    LONG = 'LONG',
+    SHORT = 'SHORT',
+}
+
+export enum NewAlgoOrderTimeInForceEnum {
+    IOC = 'IOC',
+    GTC = 'GTC',
+    FOK = 'FOK',
+    GTX = 'GTX',
+}
+
+export enum NewAlgoOrderWorkingTypeEnum {
+    MARK_PRICE = 'MARK_PRICE',
+    CONTRACT_PRICE = 'CONTRACT_PRICE',
+}
+
+export enum NewAlgoOrderPriceMatchEnum {
+    OPPONENT = 'OPPONENT',
+    OPPONENT_5 = 'OPPONENT_5',
+    OPPONENT_10 = 'OPPONENT_10',
+    OPPONENT_20 = 'OPPONENT_20',
+    QUEUE = 'QUEUE',
+    QUEUE_5 = 'QUEUE_5',
+    QUEUE_10 = 'QUEUE_10',
+    QUEUE_20 = 'QUEUE_20',
+}
+
+export enum NewAlgoOrderClosePositionEnum {
+    TRUE = 'true',
+    FALSE = 'false',
+}
+
+export enum NewAlgoOrderPriceProtectEnum {
+    TRUE = 'true',
+    FALSE = 'false',
+}
+
+export enum NewAlgoOrderReduceOnlyEnum {
+    TRUE = 'true',
+    FALSE = 'false',
+}
+
+export enum NewAlgoOrderNewOrderRespTypeEnum {
+    ACK = 'ACK',
+    RESULT = 'RESULT',
+}
+
+export enum NewAlgoOrderSelfTradePreventionModeEnum {
+    NONE = 'NONE',
+    EXPIRE_TAKER = 'EXPIRE_TAKER',
+    EXPIRE_BOTH = 'EXPIRE_BOTH',
+    EXPIRE_MAKER = 'EXPIRE_MAKER',
 }
 
 export enum NewOrderSideEnum {

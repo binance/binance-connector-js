@@ -22,12 +22,15 @@ import type {
     AccountTradeListResponse,
     AllOrdersResponse,
     AutoCancelAllOpenOrdersResponse,
+    CancelAlgoOrderResponse,
+    CancelAllAlgoOpenOrdersResponse,
     CancelAllOpenOrdersResponse,
     CancelMultipleOrdersResponse,
     CancelOrderResponse,
     ChangeInitialLeverageResponse,
     ChangeMarginTypeResponse,
     ChangePositionModeResponse,
+    CurrentAllAlgoOpenOrdersResponse,
     CurrentAllOpenOrdersResponse,
     GetOrderModifyHistoryResponse,
     GetPositionMarginChangeHistoryResponse,
@@ -35,11 +38,14 @@ import type {
     ModifyMultipleOrdersBatchOrdersParameterInner,
     ModifyMultipleOrdersResponse,
     ModifyOrderResponse,
+    NewAlgoOrderResponse,
     NewOrderResponse,
     PlaceMultipleOrdersBatchOrdersParameterInner,
     PlaceMultipleOrdersResponse,
     PositionAdlQuantileEstimationResponse,
     PositionInformationResponse,
+    QueryAlgoOrderResponse,
+    QueryAllAlgoOrdersResponse,
     QueryCurrentOpenOrderResponse,
     QueryOrderResponse,
     UsersForceOrdersResponse,
@@ -270,6 +276,97 @@ const TradeApiAxiosParamCreator = function (configuration: ConfigurationRestAPI)
             return {
                 endpoint: '/dapi/v1/countdownCancelAll',
                 method: 'POST',
+                queryParams: localVarQueryParameter,
+                bodyParams: localVarBodyParameter,
+                headerParams: localVarHeaderParameter,
+                timeUnit: _timeUnit,
+            };
+        },
+        /**
+         * Cancel an active algo (conditional) order, including TP/SL (Take Profit / Stop Loss) and trailing stop orders on COIN-M Futures.
+         *
+         * Weight(IP): 1
+         *
+         * Security Type: TRADE
+         *
+         * Notes:
+         * - Either `algoId` or `clientAlgoId` must be sent.
+         *
+         * @summary Cancel Algo Order (TRADE)
+         * @param {number | bigint} [algoId]
+         * @param {string} [clientAlgoId]
+         * @param {number | bigint} [recvWindow]
+         *
+         * @throws {RequiredError}
+         */
+        cancelAlgoOrder: async (
+            algoId?: number | bigint,
+            clientAlgoId?: string,
+            recvWindow?: number | bigint
+        ): Promise<RequestArgs> => {
+            const localVarQueryParameter: Record<string, unknown> = {};
+            const localVarBodyParameter: Record<string, unknown> = {};
+            const localVarHeaderParameter: Record<string, unknown> = {};
+
+            if (algoId !== undefined && algoId !== null) {
+                localVarQueryParameter['algoId'] = algoId;
+            }
+            if (clientAlgoId !== undefined && clientAlgoId !== null) {
+                localVarQueryParameter['clientAlgoId'] = clientAlgoId;
+            }
+            if (recvWindow !== undefined && recvWindow !== null) {
+                localVarQueryParameter['recvWindow'] = recvWindow;
+            }
+
+            let _timeUnit: TimeUnit | undefined;
+            if ('timeUnit' in configuration) _timeUnit = configuration.timeUnit as TimeUnit;
+
+            return {
+                endpoint: '/dapi/v1/algoOrder',
+                method: 'DELETE',
+                queryParams: localVarQueryParameter,
+                bodyParams: localVarBodyParameter,
+                headerParams: localVarHeaderParameter,
+                timeUnit: _timeUnit,
+            };
+        },
+        /**
+         * Cancel all open algo (conditional) orders on a symbol, including TP/SL (Take Profit / Stop Loss) and trailing stop orders on COIN-M Futures.
+         *
+         * Weight(IP): 1
+         *
+         * Security Type: TRADE
+         *
+         * @summary Cancel All Algo Open Orders (TRADE)
+         * @param {string} symbol
+         * @param {number | bigint} [recvWindow]
+         *
+         * @throws {RequiredError}
+         */
+        cancelAllAlgoOpenOrders: async (
+            symbol: string,
+            recvWindow?: number | bigint
+        ): Promise<RequestArgs> => {
+            // verify required parameter 'symbol' is not null or undefined
+            assertParamExists('cancelAllAlgoOpenOrders', 'symbol', symbol);
+
+            const localVarQueryParameter: Record<string, unknown> = {};
+            const localVarBodyParameter: Record<string, unknown> = {};
+            const localVarHeaderParameter: Record<string, unknown> = {};
+
+            if (symbol !== undefined && symbol !== null) {
+                localVarQueryParameter['symbol'] = symbol;
+            }
+            if (recvWindow !== undefined && recvWindow !== null) {
+                localVarQueryParameter['recvWindow'] = recvWindow;
+            }
+
+            let _timeUnit: TimeUnit | undefined;
+            if ('timeUnit' in configuration) _timeUnit = configuration.timeUnit as TimeUnit;
+
+            return {
+                endpoint: '/dapi/v1/algoOpenOrders',
+                method: 'DELETE',
                 queryParams: localVarQueryParameter,
                 bodyParams: localVarBodyParameter,
                 headerParams: localVarHeaderParameter,
@@ -586,6 +683,61 @@ const TradeApiAxiosParamCreator = function (configuration: ConfigurationRestAPI)
             };
         },
         /**
+         * Get all open algo (conditional) orders on a symbol, including TP/SL (Take Profit / Stop Loss) and trailing stop orders on COIN-M Futures.
+         *
+         * Weight: **1** for a single symbol; **40** when the symbol parameter is omitted
+         *
+         **Careful** when accessing this with no symbol.
+         *
+         * Security Type: USER_DATA
+         *
+         * Notes:
+         * - If the symbol is not sent, orders for all symbols will be returned in an array.
+         *
+         * @summary Current All Algo Open Orders (USER_DATA)
+         * @param {string} [algoType]
+         * @param {string} [symbol]
+         * @param {number | bigint} [algoId]
+         * @param {number | bigint} [recvWindow]
+         *
+         * @throws {RequiredError}
+         */
+        currentAllAlgoOpenOrders: async (
+            algoType?: string,
+            symbol?: string,
+            algoId?: number | bigint,
+            recvWindow?: number | bigint
+        ): Promise<RequestArgs> => {
+            const localVarQueryParameter: Record<string, unknown> = {};
+            const localVarBodyParameter: Record<string, unknown> = {};
+            const localVarHeaderParameter: Record<string, unknown> = {};
+
+            if (algoType !== undefined && algoType !== null) {
+                localVarQueryParameter['algoType'] = algoType;
+            }
+            if (symbol !== undefined && symbol !== null) {
+                localVarQueryParameter['symbol'] = symbol;
+            }
+            if (algoId !== undefined && algoId !== null) {
+                localVarQueryParameter['algoId'] = algoId;
+            }
+            if (recvWindow !== undefined && recvWindow !== null) {
+                localVarQueryParameter['recvWindow'] = recvWindow;
+            }
+
+            let _timeUnit: TimeUnit | undefined;
+            if ('timeUnit' in configuration) _timeUnit = configuration.timeUnit as TimeUnit;
+
+            return {
+                endpoint: '/dapi/v1/openAlgoOrders',
+                method: 'GET',
+                queryParams: localVarQueryParameter,
+                bodyParams: localVarBodyParameter,
+                headerParams: localVarHeaderParameter,
+                timeUnit: _timeUnit,
+            };
+        },
+        /**
          * Get all open orders on a symbol. **Careful** when accessing this with no symbol.
          *
          * Weight(IP): null
@@ -885,7 +1037,7 @@ const TradeApiAxiosParamCreator = function (configuration: ConfigurationRestAPI)
         /**
          * Order modify function, currently only LIMIT order modification is supported, modified orders will be reordered in the match queue
          *
-         * Weight(IP): 1
+         * Weight(IP): 0
          *
          * Security Type: TRADE
          *
@@ -972,6 +1124,174 @@ const TradeApiAxiosParamCreator = function (configuration: ConfigurationRestAPI)
             };
         },
         /**
+         * Send in a new algo (conditional) order. Use this endpoint to place **TP/SL (Take Profit / Stop Loss)** and trailing stop orders on COIN-M Futures. Supported order types under `algoType=CONDITIONAL` are `STOP_MARKET`, `TAKE_PROFIT_MARKET`, `STOP`, `TAKE_PROFIT`, and `TRAILING_STOP_MARKET`.
+         *
+         * Weight: 1 on 10s order rate limit(X-MBX-ORDER-COUNT-10S);
+         * 1 on 1min order rate limit(X-MBX-ORDER-COUNT-1M);
+         * 0 on IP rate limit(x-mbx-used-weight-1m)
+         *
+         * Security Type: TRADE
+         *
+         * Notes:
+         * - Algo order with type `STOP`, parameter `timeInForce` can be sent (default `GTC`).
+         * - Algo order with type `TAKE_PROFIT`, parameter `timeInForce` can be sent ( default `GTC`).
+         * - Condition orders will be triggered when:
+         * - If parameter`priceProtect`is sent as true:
+         * - when price reaches the `triggerPrice` ，the difference rate between "MARK_PRICE" and "CONTRACT_PRICE" cannot be larger than the "triggerProtect" of the symbol
+         * - "triggerProtect" of a symbol can be got from `GET /dapi/v1/exchangeInfo`
+         * - `STOP`, `STOP_MARKET`:
+         * - BUY: latest price ("MARK_PRICE" or "CONTRACT_PRICE") >= `triggerPrice`
+         * - SELL: latest price ("MARK_PRICE" or "CONTRACT_PRICE") <= `triggerPrice`
+         * - `TAKE_PROFIT`, `TAKE_PROFIT_MARKET`:
+         * - BUY: latest price ("MARK_PRICE" or "CONTRACT_PRICE") <= `triggerPrice`
+         * - SELL: latest price ("MARK_PRICE" or "CONTRACT_PRICE") >= `triggerPrice`
+         * - `TRAILING_STOP_MARKET`:
+         * - BUY: the lowest price after order placed <= `activatePrice`, and the latest price >= the lowest price * (1 + `callbackRate`)
+         * - SELL: the highest price after order placed >= `activatePrice`, and the latest price <= the highest price * (1 - `callbackRate`)
+         * - For `TRAILING_STOP_MARKET`, if you got such error code. > `{"code": -2021, "msg": "Order would immediately trigger."}` > means that the parameters you send do not meet the following requirements:
+         * - BUY: `activatePrice` should be smaller than latest price.
+         * - SELL: `activatePrice` should be larger than latest price.
+         * - `STOP_MARKET`, `TAKE_PROFIT_MARKET` with `closePosition`=`true`:
+         * - Follow the same rules for condition orders.
+         * - If triggered，**close all** current long position( if `SELL`) or current short position( if `BUY`).
+         * - Cannot be used with `quantity` parameter
+         * - Cannot be used with `reduceOnly` parameter
+         * - In Hedge Mode,cannot be used with `BUY` orders in `LONG` position side. and cannot be used with `SELL` orders in `SHORT` position side
+         * - `selfTradePreventionMode` is only effective when `timeInForce` set to `IOC` or `GTC`.
+         *
+         * @summary New Algo Order (TRADE)
+         * @param {NewAlgoOrderAlgoTypeEnum} algoType
+         * @param {string} symbol
+         * @param {NewAlgoOrderSideEnum} side
+         * @param {NewAlgoOrderTypeEnum} type
+         * @param {string} [positionSide] Default `BOTH` for One-way Mode ; `LONG` or `SHORT` for Hedge Mode. It must be sent in Hedge Mode.
+         * @param {NewAlgoOrderTimeInForceEnum} [timeInForce]
+         * @param {number} [quantity] quantity measured by contract number, Cannot be sent with `closePosition`=`true`(Close-All)
+         * @param {number} [price]
+         * @param {number} [triggerPrice] Trigger price
+         * @param {NewAlgoOrderWorkingTypeEnum} [workingType]
+         * @param {NewAlgoOrderPriceMatchEnum} [priceMatch] only available for `LIMIT`/`STOP`/`TAKE_PROFIT` order; Can't be passed together with `price`
+         * @param {NewAlgoOrderClosePositionEnum} [closePosition] Close-All，used with `STOP_MARKET` or `TAKE_PROFIT_MARKET`.
+         * @param {NewAlgoOrderPriceProtectEnum} [priceProtect] Used with `STOP_MARKET` or `TAKE_PROFIT_MARKET` order. when price reaches the triggerPrice ，the difference rate between "MARK_PRICE" and "CONTRACT_PRICE" cannot be larger than the Price Protection Threshold of the symbol.
+         * @param {NewAlgoOrderReduceOnlyEnum} [reduceOnly] Cannot be sent in Hedge Mode; cannot be sent with `closePosition`=`true`
+         * @param {number} [activatePrice] Used with `TRAILING_STOP_MARKET` orders, default as the latest price(supporting different `workingType`)
+         * @param {number} [callbackRate] Used with `TRAILING_STOP_MARKET` orders
+         * @param {string} [clientAlgoId] A unique id among open orders. Automatically generated if not sent. Can only be string following the rule: `^[\.A-Z\:/a-z0-9_-]{1,36}$`
+         * @param {NewAlgoOrderNewOrderRespTypeEnum} [newOrderRespType]
+         * @param {NewAlgoOrderSelfTradePreventionModeEnum} [selfTradePreventionMode] `EXPIRE_TAKER`: expire taker order when STP triggers / `EXPIRE_MAKER`: expire maker order when STP triggers/ `EXPIRE_BOTH`: expire both orders when STP triggers; default `NONE`
+         * @param {number | bigint} [recvWindow]
+         *
+         * @throws {RequiredError}
+         */
+        newAlgoOrder: async (
+            algoType: NewAlgoOrderAlgoTypeEnum,
+            symbol: string,
+            side: NewAlgoOrderSideEnum,
+            type: NewAlgoOrderTypeEnum,
+            positionSide?: string,
+            timeInForce?: NewAlgoOrderTimeInForceEnum,
+            quantity?: number,
+            price?: number,
+            triggerPrice?: number,
+            workingType?: NewAlgoOrderWorkingTypeEnum,
+            priceMatch?: NewAlgoOrderPriceMatchEnum,
+            closePosition?: NewAlgoOrderClosePositionEnum,
+            priceProtect?: NewAlgoOrderPriceProtectEnum,
+            reduceOnly?: NewAlgoOrderReduceOnlyEnum,
+            activatePrice?: number,
+            callbackRate?: number,
+            clientAlgoId?: string,
+            newOrderRespType?: NewAlgoOrderNewOrderRespTypeEnum,
+            selfTradePreventionMode?: NewAlgoOrderSelfTradePreventionModeEnum,
+            recvWindow?: number | bigint
+        ): Promise<RequestArgs> => {
+            // verify required parameter 'algoType' is not null or undefined
+            assertParamExists('newAlgoOrder', 'algoType', algoType);
+            // verify required parameter 'symbol' is not null or undefined
+            assertParamExists('newAlgoOrder', 'symbol', symbol);
+            // verify required parameter 'side' is not null or undefined
+            assertParamExists('newAlgoOrder', 'side', side);
+            // verify required parameter 'type' is not null or undefined
+            assertParamExists('newAlgoOrder', 'type', type);
+
+            const localVarQueryParameter: Record<string, unknown> = {};
+            const localVarBodyParameter: Record<string, unknown> = {};
+            const localVarHeaderParameter: Record<string, unknown> = {};
+
+            if (algoType !== undefined && algoType !== null) {
+                localVarQueryParameter['algoType'] = algoType;
+            }
+            if (symbol !== undefined && symbol !== null) {
+                localVarQueryParameter['symbol'] = symbol;
+            }
+            if (side !== undefined && side !== null) {
+                localVarQueryParameter['side'] = side;
+            }
+            if (positionSide !== undefined && positionSide !== null) {
+                localVarQueryParameter['positionSide'] = positionSide;
+            }
+            if (type !== undefined && type !== null) {
+                localVarQueryParameter['type'] = type;
+            }
+            if (timeInForce !== undefined && timeInForce !== null) {
+                localVarQueryParameter['timeInForce'] = timeInForce;
+            }
+            if (quantity !== undefined && quantity !== null) {
+                localVarQueryParameter['quantity'] = quantity;
+            }
+            if (price !== undefined && price !== null) {
+                localVarQueryParameter['price'] = price;
+            }
+            if (triggerPrice !== undefined && triggerPrice !== null) {
+                localVarQueryParameter['triggerPrice'] = triggerPrice;
+            }
+            if (workingType !== undefined && workingType !== null) {
+                localVarQueryParameter['workingType'] = workingType;
+            }
+            if (priceMatch !== undefined && priceMatch !== null) {
+                localVarQueryParameter['priceMatch'] = priceMatch;
+            }
+            if (closePosition !== undefined && closePosition !== null) {
+                localVarQueryParameter['closePosition'] = closePosition;
+            }
+            if (priceProtect !== undefined && priceProtect !== null) {
+                localVarQueryParameter['priceProtect'] = priceProtect;
+            }
+            if (reduceOnly !== undefined && reduceOnly !== null) {
+                localVarQueryParameter['reduceOnly'] = reduceOnly;
+            }
+            if (activatePrice !== undefined && activatePrice !== null) {
+                localVarQueryParameter['activatePrice'] = activatePrice;
+            }
+            if (callbackRate !== undefined && callbackRate !== null) {
+                localVarQueryParameter['callbackRate'] = callbackRate;
+            }
+            if (clientAlgoId !== undefined && clientAlgoId !== null) {
+                localVarQueryParameter['clientAlgoId'] = clientAlgoId;
+            }
+            if (newOrderRespType !== undefined && newOrderRespType !== null) {
+                localVarQueryParameter['newOrderRespType'] = newOrderRespType;
+            }
+            if (selfTradePreventionMode !== undefined && selfTradePreventionMode !== null) {
+                localVarQueryParameter['selfTradePreventionMode'] = selfTradePreventionMode;
+            }
+            if (recvWindow !== undefined && recvWindow !== null) {
+                localVarQueryParameter['recvWindow'] = recvWindow;
+            }
+
+            let _timeUnit: TimeUnit | undefined;
+            if ('timeUnit' in configuration) _timeUnit = configuration.timeUnit as TimeUnit;
+
+            return {
+                endpoint: '/dapi/v1/algoOrder',
+                method: 'POST',
+                queryParams: localVarQueryParameter,
+                bodyParams: localVarBodyParameter,
+                headerParams: localVarHeaderParameter,
+                timeUnit: _timeUnit,
+            };
+        },
+        /**
          * Send in a new order.
          *
          * Weight: 1 on 1min order rate limit(X-MBX-ORDER-COUNT-1M)
@@ -989,13 +1309,13 @@ const TradeApiAxiosParamCreator = function (configuration: ConfigurationRestAPI)
          * - "triggerProtect" of a symbol can be got from `GET /dapi/v1/exchangeInfo`
          * - `STOP`, `STOP_MARKET`:
          * - BUY: latest price ("MARK_PRICE" or "CONTRACT_PRICE") >= `stopPrice`
-         * - SELL: latest price ("MARK_PRICE" or "CONTRACT_PRICE")
-         * -`TAKE_PROFIT`, `TAKE_PROFIT_MARKET`:
-         * - BUY: latest price ("MARK_PRICE" or "CONTRACT_PRICE")
+         * - SELL: latest price ("MARK_PRICE" or "CONTRACT_PRICE") <= `stopPrice`
+         * - `TAKE_PROFIT`, `TAKE_PROFIT_MARKET`:
+         * - BUY: latest price ("MARK_PRICE" or "CONTRACT_PRICE") <= `stopPrice`
          * - SELL: latest price ("MARK_PRICE" or "CONTRACT_PRICE") >= `stopPrice`
          * - `TRAILING_STOP_MARKET`:
-         * - BUY: the lowest price after order placed ``= the lowest price * (1 + `callbackRate`)
-         * - SELL: the highest price after order placed >= `activationPrice`, and the latest price
+         * - BUY: the lowest price after order placed <= `activationPrice`, and the latest price >= the lowest price * (1 + `callbackRate`)
+         * - SELL: the highest price after order placed >= `activationPrice`, and the latest price <= the highest price * (1 - `callbackRate`)
          *
          * - For `TRAILING_STOP_MARKET`, if you got such error code. > `{"code": -2021, "msg": "Order would immediately trigger."}` > means that the parameters you send do not meet the following requirements:
          * - BUY: `activationPrice` should be smaller than latest price.
@@ -1297,6 +1617,130 @@ const TradeApiAxiosParamCreator = function (configuration: ConfigurationRestAPI)
             };
         },
         /**
+         * Check the status of an algo (conditional) order, such as TP/SL (Take Profit / Stop Loss) or trailing stop orders on COIN-M Futures.
+         *
+         * These orders will not be found:
+         * order status is `CANCELED` or `EXPIRED` **AND** order has NO filled trade **AND** created time + 3 days < current time
+         * order create time + 90 days < current time
+         *
+         * Weight(IP): 1
+         *
+         * Security Type: USER_DATA
+         *
+         * Notes:
+         * - Either `algoId` or `clientAlgoId` must be sent.
+         * - `algoId` is self-increment for each specific `symbol`
+         *
+         * @summary Query Algo Order (USER_DATA)
+         * @param {number | bigint} [algoId] Order ID
+         * @param {string} [clientAlgoId] Client order ID
+         * @param {number | bigint} [recvWindow]
+         *
+         * @throws {RequiredError}
+         */
+        queryAlgoOrder: async (
+            algoId?: number | bigint,
+            clientAlgoId?: string,
+            recvWindow?: number | bigint
+        ): Promise<RequestArgs> => {
+            const localVarQueryParameter: Record<string, unknown> = {};
+            const localVarBodyParameter: Record<string, unknown> = {};
+            const localVarHeaderParameter: Record<string, unknown> = {};
+
+            if (algoId !== undefined && algoId !== null) {
+                localVarQueryParameter['algoId'] = algoId;
+            }
+            if (clientAlgoId !== undefined && clientAlgoId !== null) {
+                localVarQueryParameter['clientAlgoId'] = clientAlgoId;
+            }
+            if (recvWindow !== undefined && recvWindow !== null) {
+                localVarQueryParameter['recvWindow'] = recvWindow;
+            }
+
+            let _timeUnit: TimeUnit | undefined;
+            if ('timeUnit' in configuration) _timeUnit = configuration.timeUnit as TimeUnit;
+
+            return {
+                endpoint: '/dapi/v1/algoOrder',
+                method: 'GET',
+                queryParams: localVarQueryParameter,
+                bodyParams: localVarBodyParameter,
+                headerParams: localVarHeaderParameter,
+                timeUnit: _timeUnit,
+            };
+        },
+        /**
+         * Get all algo (conditional) orders — active, CANCELED, TRIGGERED, or FINISHED — including TP/SL (Take Profit / Stop Loss) and trailing stop orders on COIN-M Futures.
+         *
+         * These orders will not be found:
+         * order status is `CANCELED` or `EXPIRED` **AND** order has NO filled trade **AND** created time + 3 days < current time
+         * order create time + 90 days < current time
+         *
+         * Weight(IP): 5
+         *
+         * Security Type: USER_DATA
+         *
+         * Notes:
+         * - If `algoId` is set, it will get orders >= that `algoId`. Otherwise most recent orders are returned.
+         * - The query time period must be less than 7 days( default as the recent 7 days).
+         *
+         * @summary Query All Algo Orders (USER_DATA)
+         * @param {string} symbol Symbol
+         * @param {number | bigint} [algoId]
+         * @param {number | bigint} [startTime]
+         * @param {number | bigint} [endTime]
+         * @param {number | bigint} [limit]
+         * @param {number | bigint} [recvWindow]
+         *
+         * @throws {RequiredError}
+         */
+        queryAllAlgoOrders: async (
+            symbol: string,
+            algoId?: number | bigint,
+            startTime?: number | bigint,
+            endTime?: number | bigint,
+            limit?: number | bigint,
+            recvWindow?: number | bigint
+        ): Promise<RequestArgs> => {
+            // verify required parameter 'symbol' is not null or undefined
+            assertParamExists('queryAllAlgoOrders', 'symbol', symbol);
+
+            const localVarQueryParameter: Record<string, unknown> = {};
+            const localVarBodyParameter: Record<string, unknown> = {};
+            const localVarHeaderParameter: Record<string, unknown> = {};
+
+            if (symbol !== undefined && symbol !== null) {
+                localVarQueryParameter['symbol'] = symbol;
+            }
+            if (algoId !== undefined && algoId !== null) {
+                localVarQueryParameter['algoId'] = algoId;
+            }
+            if (startTime !== undefined && startTime !== null) {
+                localVarQueryParameter['startTime'] = startTime;
+            }
+            if (endTime !== undefined && endTime !== null) {
+                localVarQueryParameter['endTime'] = endTime;
+            }
+            if (limit !== undefined && limit !== null) {
+                localVarQueryParameter['limit'] = limit;
+            }
+            if (recvWindow !== undefined && recvWindow !== null) {
+                localVarQueryParameter['recvWindow'] = recvWindow;
+            }
+
+            let _timeUnit: TimeUnit | undefined;
+            if ('timeUnit' in configuration) _timeUnit = configuration.timeUnit as TimeUnit;
+
+            return {
+                endpoint: '/dapi/v1/allAlgoOrders',
+                method: 'GET',
+                queryParams: localVarQueryParameter,
+                bodyParams: localVarBodyParameter,
+                headerParams: localVarHeaderParameter,
+                timeUnit: _timeUnit,
+            };
+        },
+        /**
          * Query Current Open Order
          *
          * Weight(IP): 1
@@ -1573,6 +2017,41 @@ export interface TradeApiInterface {
         requestParameters: AutoCancelAllOpenOrdersRequest
     ): Promise<RestApiResponse<AutoCancelAllOpenOrdersResponse>>;
     /**
+     * Cancel an active algo (conditional) order, including TP/SL (Take Profit / Stop Loss) and trailing stop orders on COIN-M Futures.
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: TRADE
+     *
+     * Notes:
+     * - Either `algoId` or `clientAlgoId` must be sent.
+     *
+     * @summary Cancel Algo Order (TRADE)
+     * @param {CancelAlgoOrderRequest} requestParameters Request parameters.
+     *
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TradeApiInterface
+     */
+    cancelAlgoOrder(
+        requestParameters?: CancelAlgoOrderRequest
+    ): Promise<RestApiResponse<CancelAlgoOrderResponse>>;
+    /**
+     * Cancel all open algo (conditional) orders on a symbol, including TP/SL (Take Profit / Stop Loss) and trailing stop orders on COIN-M Futures.
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: TRADE
+     *
+     * @summary Cancel All Algo Open Orders (TRADE)
+     * @param {CancelAllAlgoOpenOrdersRequest} requestParameters Request parameters.
+     *
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TradeApiInterface
+     */
+    cancelAllAlgoOpenOrders(
+        requestParameters: CancelAllAlgoOpenOrdersRequest
+    ): Promise<RestApiResponse<CancelAllAlgoOpenOrdersResponse>>;
+    /**
      * Cancel All Open Orders
      *
      * Weight(IP): 1
@@ -1686,6 +2165,27 @@ export interface TradeApiInterface {
         requestParameters: ChangePositionModeRequest
     ): Promise<RestApiResponse<ChangePositionModeResponse>>;
     /**
+     * Get all open algo (conditional) orders on a symbol, including TP/SL (Take Profit / Stop Loss) and trailing stop orders on COIN-M Futures.
+     *
+     * Weight: **1** for a single symbol; **40** when the symbol parameter is omitted
+     *
+     **Careful** when accessing this with no symbol.
+     *
+     * Security Type: USER_DATA
+     *
+     * Notes:
+     * - If the symbol is not sent, orders for all symbols will be returned in an array.
+     *
+     * @summary Current All Algo Open Orders (USER_DATA)
+     * @param {CurrentAllAlgoOpenOrdersRequest} requestParameters Request parameters.
+     *
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TradeApiInterface
+     */
+    currentAllAlgoOpenOrders(
+        requestParameters?: CurrentAllAlgoOpenOrdersRequest
+    ): Promise<RestApiResponse<CurrentAllAlgoOpenOrdersResponse>>;
+    /**
      * Get all open orders on a symbol. **Careful** when accessing this with no symbol.
      *
      * Weight(IP): null
@@ -1784,7 +2284,7 @@ export interface TradeApiInterface {
     /**
      * Order modify function, currently only LIMIT order modification is supported, modified orders will be reordered in the match queue
      *
-     * Weight(IP): 1
+     * Weight(IP): 0
      *
      * Security Type: TRADE
      *
@@ -1807,6 +2307,51 @@ export interface TradeApiInterface {
         requestParameters: ModifyOrderRequest
     ): Promise<RestApiResponse<ModifyOrderResponse>>;
     /**
+     * Send in a new algo (conditional) order. Use this endpoint to place **TP/SL (Take Profit / Stop Loss)** and trailing stop orders on COIN-M Futures. Supported order types under `algoType=CONDITIONAL` are `STOP_MARKET`, `TAKE_PROFIT_MARKET`, `STOP`, `TAKE_PROFIT`, and `TRAILING_STOP_MARKET`.
+     *
+     * Weight: 1 on 10s order rate limit(X-MBX-ORDER-COUNT-10S);
+     * 1 on 1min order rate limit(X-MBX-ORDER-COUNT-1M);
+     * 0 on IP rate limit(x-mbx-used-weight-1m)
+     *
+     * Security Type: TRADE
+     *
+     * Notes:
+     * - Algo order with type `STOP`, parameter `timeInForce` can be sent (default `GTC`).
+     * - Algo order with type `TAKE_PROFIT`, parameter `timeInForce` can be sent ( default `GTC`).
+     * - Condition orders will be triggered when:
+     * - If parameter`priceProtect`is sent as true:
+     * - when price reaches the `triggerPrice` ，the difference rate between "MARK_PRICE" and "CONTRACT_PRICE" cannot be larger than the "triggerProtect" of the symbol
+     * - "triggerProtect" of a symbol can be got from `GET /dapi/v1/exchangeInfo`
+     * - `STOP`, `STOP_MARKET`:
+     * - BUY: latest price ("MARK_PRICE" or "CONTRACT_PRICE") >= `triggerPrice`
+     * - SELL: latest price ("MARK_PRICE" or "CONTRACT_PRICE") <= `triggerPrice`
+     * - `TAKE_PROFIT`, `TAKE_PROFIT_MARKET`:
+     * - BUY: latest price ("MARK_PRICE" or "CONTRACT_PRICE") <= `triggerPrice`
+     * - SELL: latest price ("MARK_PRICE" or "CONTRACT_PRICE") >= `triggerPrice`
+     * - `TRAILING_STOP_MARKET`:
+     * - BUY: the lowest price after order placed <= `activatePrice`, and the latest price >= the lowest price * (1 + `callbackRate`)
+     * - SELL: the highest price after order placed >= `activatePrice`, and the latest price <= the highest price * (1 - `callbackRate`)
+     * - For `TRAILING_STOP_MARKET`, if you got such error code. > `{"code": -2021, "msg": "Order would immediately trigger."}` > means that the parameters you send do not meet the following requirements:
+     * - BUY: `activatePrice` should be smaller than latest price.
+     * - SELL: `activatePrice` should be larger than latest price.
+     * - `STOP_MARKET`, `TAKE_PROFIT_MARKET` with `closePosition`=`true`:
+     * - Follow the same rules for condition orders.
+     * - If triggered，**close all** current long position( if `SELL`) or current short position( if `BUY`).
+     * - Cannot be used with `quantity` parameter
+     * - Cannot be used with `reduceOnly` parameter
+     * - In Hedge Mode,cannot be used with `BUY` orders in `LONG` position side. and cannot be used with `SELL` orders in `SHORT` position side
+     * - `selfTradePreventionMode` is only effective when `timeInForce` set to `IOC` or `GTC`.
+     *
+     * @summary New Algo Order (TRADE)
+     * @param {NewAlgoOrderRequest} requestParameters Request parameters.
+     *
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TradeApiInterface
+     */
+    newAlgoOrder(
+        requestParameters: NewAlgoOrderRequest
+    ): Promise<RestApiResponse<NewAlgoOrderResponse>>;
+    /**
      * Send in a new order.
      *
      * Weight: 1 on 1min order rate limit(X-MBX-ORDER-COUNT-1M)
@@ -1824,13 +2369,13 @@ export interface TradeApiInterface {
      * - "triggerProtect" of a symbol can be got from `GET /dapi/v1/exchangeInfo`
      * - `STOP`, `STOP_MARKET`:
      * - BUY: latest price ("MARK_PRICE" or "CONTRACT_PRICE") >= `stopPrice`
-     * - SELL: latest price ("MARK_PRICE" or "CONTRACT_PRICE")
-     * -`TAKE_PROFIT`, `TAKE_PROFIT_MARKET`:
-     * - BUY: latest price ("MARK_PRICE" or "CONTRACT_PRICE")
+     * - SELL: latest price ("MARK_PRICE" or "CONTRACT_PRICE") <= `stopPrice`
+     * - `TAKE_PROFIT`, `TAKE_PROFIT_MARKET`:
+     * - BUY: latest price ("MARK_PRICE" or "CONTRACT_PRICE") <= `stopPrice`
      * - SELL: latest price ("MARK_PRICE" or "CONTRACT_PRICE") >= `stopPrice`
      * - `TRAILING_STOP_MARKET`:
-     * - BUY: the lowest price after order placed ``= the lowest price * (1 + `callbackRate`)
-     * - SELL: the highest price after order placed >= `activationPrice`, and the latest price
+     * - BUY: the lowest price after order placed <= `activationPrice`, and the latest price >= the lowest price * (1 + `callbackRate`)
+     * - SELL: the highest price after order placed >= `activationPrice`, and the latest price <= the highest price * (1 - `callbackRate`)
      *
      * - For `TRAILING_STOP_MARKET`, if you got such error code. > `{"code": -2021, "msg": "Order would immediately trigger."}` > means that the parameters you send do not meet the following requirements:
      * - BUY: `activationPrice` should be smaller than latest price.
@@ -1924,6 +2469,54 @@ export interface TradeApiInterface {
     positionInformation(
         requestParameters?: PositionInformationRequest
     ): Promise<RestApiResponse<PositionInformationResponse>>;
+    /**
+     * Check the status of an algo (conditional) order, such as TP/SL (Take Profit / Stop Loss) or trailing stop orders on COIN-M Futures.
+     *
+     * These orders will not be found:
+     * order status is `CANCELED` or `EXPIRED` **AND** order has NO filled trade **AND** created time + 3 days < current time
+     * order create time + 90 days < current time
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: USER_DATA
+     *
+     * Notes:
+     * - Either `algoId` or `clientAlgoId` must be sent.
+     * - `algoId` is self-increment for each specific `symbol`
+     *
+     * @summary Query Algo Order (USER_DATA)
+     * @param {QueryAlgoOrderRequest} requestParameters Request parameters.
+     *
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TradeApiInterface
+     */
+    queryAlgoOrder(
+        requestParameters?: QueryAlgoOrderRequest
+    ): Promise<RestApiResponse<QueryAlgoOrderResponse>>;
+    /**
+     * Get all algo (conditional) orders — active, CANCELED, TRIGGERED, or FINISHED — including TP/SL (Take Profit / Stop Loss) and trailing stop orders on COIN-M Futures.
+     *
+     * These orders will not be found:
+     * order status is `CANCELED` or `EXPIRED` **AND** order has NO filled trade **AND** created time + 3 days < current time
+     * order create time + 90 days < current time
+     *
+     * Weight(IP): 5
+     *
+     * Security Type: USER_DATA
+     *
+     * Notes:
+     * - If `algoId` is set, it will get orders >= that `algoId`. Otherwise most recent orders are returned.
+     * - The query time period must be less than 7 days( default as the recent 7 days).
+     *
+     * @summary Query All Algo Orders (USER_DATA)
+     * @param {QueryAllAlgoOrdersRequest} requestParameters Request parameters.
+     *
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TradeApiInterface
+     */
+    queryAllAlgoOrders(
+        requestParameters: QueryAllAlgoOrdersRequest
+    ): Promise<RestApiResponse<QueryAllAlgoOrdersResponse>>;
     /**
      * Query Current Open Order
      *
@@ -2132,6 +2725,53 @@ export interface AutoCancelAllOpenOrdersRequest {
 }
 
 /**
+ * Request parameters for cancelAlgoOrder operation in TradeApi.
+ * @interface CancelAlgoOrderRequest
+ */
+export interface CancelAlgoOrderRequest {
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof TradeApiCancelAlgoOrder
+     */
+    readonly algoId?: number | bigint;
+
+    /**
+     *
+     * @type {string}
+     * @memberof TradeApiCancelAlgoOrder
+     */
+    readonly clientAlgoId?: string;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof TradeApiCancelAlgoOrder
+     */
+    readonly recvWindow?: number | bigint;
+}
+
+/**
+ * Request parameters for cancelAllAlgoOpenOrders operation in TradeApi.
+ * @interface CancelAllAlgoOpenOrdersRequest
+ */
+export interface CancelAllAlgoOpenOrdersRequest {
+    /**
+     *
+     * @type {string}
+     * @memberof TradeApiCancelAllAlgoOpenOrders
+     */
+    readonly symbol: string;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof TradeApiCancelAllAlgoOpenOrders
+     */
+    readonly recvWindow?: number | bigint;
+}
+
+/**
  * Request parameters for cancelAllOpenOrders operation in TradeApi.
  * @interface CancelAllOpenOrdersRequest
  */
@@ -2289,6 +2929,40 @@ export interface ChangePositionModeRequest {
      *
      * @type {number | bigint}
      * @memberof TradeApiChangePositionMode
+     */
+    readonly recvWindow?: number | bigint;
+}
+
+/**
+ * Request parameters for currentAllAlgoOpenOrders operation in TradeApi.
+ * @interface CurrentAllAlgoOpenOrdersRequest
+ */
+export interface CurrentAllAlgoOpenOrdersRequest {
+    /**
+     *
+     * @type {string}
+     * @memberof TradeApiCurrentAllAlgoOpenOrders
+     */
+    readonly algoType?: string;
+
+    /**
+     *
+     * @type {string}
+     * @memberof TradeApiCurrentAllAlgoOpenOrders
+     */
+    readonly symbol?: string;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof TradeApiCurrentAllAlgoOpenOrders
+     */
+    readonly algoId?: number | bigint;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof TradeApiCurrentAllAlgoOpenOrders
      */
     readonly recvWindow?: number | bigint;
 }
@@ -2554,6 +3228,152 @@ export interface ModifyOrderRequest {
 }
 
 /**
+ * Request parameters for newAlgoOrder operation in TradeApi.
+ * @interface NewAlgoOrderRequest
+ */
+export interface NewAlgoOrderRequest {
+    /**
+     *
+     * @type {'CONDITIONAL'}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly algoType: NewAlgoOrderAlgoTypeEnum;
+
+    /**
+     *
+     * @type {string}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly symbol: string;
+
+    /**
+     *
+     * @type {'BUY' | 'SELL'}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly side: NewAlgoOrderSideEnum;
+
+    /**
+     *
+     * @type {'LIMIT' | 'MARKET' | 'STOP' | 'STOP_MARKET' | 'TAKE_PROFIT' | 'TAKE_PROFIT_MARKET' | 'TRAILING_STOP_MARKET'}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly type: NewAlgoOrderTypeEnum;
+
+    /**
+     * Default `BOTH` for One-way Mode ; `LONG` or `SHORT` for Hedge Mode. It must be sent in Hedge Mode.
+     * @type {string}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly positionSide?: string;
+
+    /**
+     *
+     * @type {'GTC' | 'IOC' | 'FOK' | 'GTX'}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly timeInForce?: NewAlgoOrderTimeInForceEnum;
+
+    /**
+     * quantity measured by contract number, Cannot be sent with `closePosition`=`true`(Close-All)
+     * @type {number}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly quantity?: number;
+
+    /**
+     *
+     * @type {number}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly price?: number;
+
+    /**
+     * Trigger price
+     * @type {number}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly triggerPrice?: number;
+
+    /**
+     *
+     * @type {'MARK_PRICE' | 'CONTRACT_PRICE'}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly workingType?: NewAlgoOrderWorkingTypeEnum;
+
+    /**
+     * only available for `LIMIT`/`STOP`/`TAKE_PROFIT` order; Can't be passed together with `price`
+     * @type {'OPPONENT' | 'OPPONENT_5' | 'OPPONENT_10' | 'OPPONENT_20' | 'QUEUE' | 'QUEUE_5' | 'QUEUE_10' | 'QUEUE_20'}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly priceMatch?: NewAlgoOrderPriceMatchEnum;
+
+    /**
+     * Close-All，used with `STOP_MARKET` or `TAKE_PROFIT_MARKET`.
+     * @type {'true' | 'false'}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly closePosition?: NewAlgoOrderClosePositionEnum;
+
+    /**
+     * Used with `STOP_MARKET` or `TAKE_PROFIT_MARKET` order. when price reaches the triggerPrice ，the difference rate between "MARK_PRICE" and "CONTRACT_PRICE" cannot be larger than the Price Protection Threshold of the symbol.
+     * @type {'true' | 'false'}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly priceProtect?: NewAlgoOrderPriceProtectEnum;
+
+    /**
+     * Cannot be sent in Hedge Mode; cannot be sent with `closePosition`=`true`
+     * @type {'true' | 'false'}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly reduceOnly?: NewAlgoOrderReduceOnlyEnum;
+
+    /**
+     * Used with `TRAILING_STOP_MARKET` orders, default as the latest price(supporting different `workingType`)
+     * @type {number}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly activatePrice?: number;
+
+    /**
+     * Used with `TRAILING_STOP_MARKET` orders
+     * @type {number}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly callbackRate?: number;
+
+    /**
+     * A unique id among open orders. Automatically generated if not sent. Can only be string following the rule: `^[\.A-Z\:/a-z0-9_-]{1,36}$`
+     * @type {string}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly clientAlgoId?: string;
+
+    /**
+     *
+     * @type {'ACK' | 'RESULT'}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly newOrderRespType?: NewAlgoOrderNewOrderRespTypeEnum;
+
+    /**
+     * `EXPIRE_TAKER`: expire taker order when STP triggers / `EXPIRE_MAKER`: expire maker order when STP triggers/ `EXPIRE_BOTH`: expire both orders when STP triggers; default `NONE`
+     * @type {'NONE' | 'EXPIRE_TAKER' | 'EXPIRE_BOTH' | 'EXPIRE_MAKER'}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly selfTradePreventionMode?: NewAlgoOrderSelfTradePreventionModeEnum;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof TradeApiNewAlgoOrder
+     */
+    readonly recvWindow?: number | bigint;
+}
+
+/**
  * Request parameters for newOrder operation in TradeApi.
  * @interface NewOrderRequest
  */
@@ -2764,6 +3584,81 @@ export interface PositionInformationRequest {
      *
      * @type {number | bigint}
      * @memberof TradeApiPositionInformation
+     */
+    readonly recvWindow?: number | bigint;
+}
+
+/**
+ * Request parameters for queryAlgoOrder operation in TradeApi.
+ * @interface QueryAlgoOrderRequest
+ */
+export interface QueryAlgoOrderRequest {
+    /**
+     * Order ID
+     * @type {number | bigint}
+     * @memberof TradeApiQueryAlgoOrder
+     */
+    readonly algoId?: number | bigint;
+
+    /**
+     * Client order ID
+     * @type {string}
+     * @memberof TradeApiQueryAlgoOrder
+     */
+    readonly clientAlgoId?: string;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof TradeApiQueryAlgoOrder
+     */
+    readonly recvWindow?: number | bigint;
+}
+
+/**
+ * Request parameters for queryAllAlgoOrders operation in TradeApi.
+ * @interface QueryAllAlgoOrdersRequest
+ */
+export interface QueryAllAlgoOrdersRequest {
+    /**
+     * Symbol
+     * @type {string}
+     * @memberof TradeApiQueryAllAlgoOrders
+     */
+    readonly symbol: string;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof TradeApiQueryAllAlgoOrders
+     */
+    readonly algoId?: number | bigint;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof TradeApiQueryAllAlgoOrders
+     */
+    readonly startTime?: number | bigint;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof TradeApiQueryAllAlgoOrders
+     */
+    readonly endTime?: number | bigint;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof TradeApiQueryAllAlgoOrders
+     */
+    readonly limit?: number | bigint;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof TradeApiQueryAllAlgoOrders
      */
     readonly recvWindow?: number | bigint;
 }
@@ -3050,6 +3945,76 @@ export class TradeApi implements TradeApiInterface {
     }
 
     /**
+     * Cancel an active algo (conditional) order, including TP/SL (Take Profit / Stop Loss) and trailing stop orders on COIN-M Futures.
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: TRADE
+     *
+     * Notes:
+     * - Either `algoId` or `clientAlgoId` must be sent.
+     *
+     * @summary Cancel Algo Order (TRADE)
+     * @param {CancelAlgoOrderRequest} requestParameters Request parameters.
+     * @returns {Promise<RestApiResponse<CancelAlgoOrderResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TradeApi
+     * @see {@link https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-coin-m-futures/api/rest-api/trade#cancel-algo-order Binance API Documentation}
+     */
+    public async cancelAlgoOrder(
+        requestParameters: CancelAlgoOrderRequest = {}
+    ): Promise<RestApiResponse<CancelAlgoOrderResponse>> {
+        const localVarAxiosArgs = await this.localVarAxiosParamCreator.cancelAlgoOrder(
+            requestParameters?.algoId,
+            requestParameters?.clientAlgoId,
+            requestParameters?.recvWindow
+        );
+        return sendRequest<CancelAlgoOrderResponse>(
+            this.configuration,
+            localVarAxiosArgs.endpoint,
+            localVarAxiosArgs.method,
+            localVarAxiosArgs.queryParams,
+            localVarAxiosArgs.bodyParams,
+            localVarAxiosArgs.headerParams,
+            localVarAxiosArgs?.timeUnit,
+            { isSigned: true }
+        );
+    }
+
+    /**
+     * Cancel all open algo (conditional) orders on a symbol, including TP/SL (Take Profit / Stop Loss) and trailing stop orders on COIN-M Futures.
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: TRADE
+     *
+     * @summary Cancel All Algo Open Orders (TRADE)
+     * @param {CancelAllAlgoOpenOrdersRequest} requestParameters Request parameters.
+     * @returns {Promise<RestApiResponse<CancelAllAlgoOpenOrdersResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TradeApi
+     * @see {@link https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-coin-m-futures/api/rest-api/trade#cancel-all-algo-open-orders Binance API Documentation}
+     */
+    public async cancelAllAlgoOpenOrders(
+        requestParameters: CancelAllAlgoOpenOrdersRequest
+    ): Promise<RestApiResponse<CancelAllAlgoOpenOrdersResponse>> {
+        const localVarAxiosArgs = await this.localVarAxiosParamCreator.cancelAllAlgoOpenOrders(
+            requestParameters?.symbol,
+            requestParameters?.recvWindow
+        );
+        return sendRequest<CancelAllAlgoOpenOrdersResponse>(
+            this.configuration,
+            localVarAxiosArgs.endpoint,
+            localVarAxiosArgs.method,
+            localVarAxiosArgs.queryParams,
+            localVarAxiosArgs.bodyParams,
+            localVarAxiosArgs.headerParams,
+            localVarAxiosArgs?.timeUnit,
+            { isSigned: true }
+        );
+    }
+
+    /**
      * Cancel All Open Orders
      *
      * Weight(IP): 1
@@ -3271,6 +4236,46 @@ export class TradeApi implements TradeApiInterface {
     }
 
     /**
+     * Get all open algo (conditional) orders on a symbol, including TP/SL (Take Profit / Stop Loss) and trailing stop orders on COIN-M Futures.
+     *
+     * Weight: **1** for a single symbol; **40** when the symbol parameter is omitted
+     *
+     **Careful** when accessing this with no symbol.
+     *
+     * Security Type: USER_DATA
+     *
+     * Notes:
+     * - If the symbol is not sent, orders for all symbols will be returned in an array.
+     *
+     * @summary Current All Algo Open Orders (USER_DATA)
+     * @param {CurrentAllAlgoOpenOrdersRequest} requestParameters Request parameters.
+     * @returns {Promise<RestApiResponse<CurrentAllAlgoOpenOrdersResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TradeApi
+     * @see {@link https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-coin-m-futures/api/rest-api/trade#current-all-algo-open-orders Binance API Documentation}
+     */
+    public async currentAllAlgoOpenOrders(
+        requestParameters: CurrentAllAlgoOpenOrdersRequest = {}
+    ): Promise<RestApiResponse<CurrentAllAlgoOpenOrdersResponse>> {
+        const localVarAxiosArgs = await this.localVarAxiosParamCreator.currentAllAlgoOpenOrders(
+            requestParameters?.algoType,
+            requestParameters?.symbol,
+            requestParameters?.algoId,
+            requestParameters?.recvWindow
+        );
+        return sendRequest<CurrentAllAlgoOpenOrdersResponse>(
+            this.configuration,
+            localVarAxiosArgs.endpoint,
+            localVarAxiosArgs.method,
+            localVarAxiosArgs.queryParams,
+            localVarAxiosArgs.bodyParams,
+            localVarAxiosArgs.headerParams,
+            localVarAxiosArgs?.timeUnit,
+            { isSigned: true }
+        );
+    }
+
+    /**
      * Get all open orders on a symbol. **Careful** when accessing this with no symbol.
      *
      * Weight(IP): null
@@ -3468,7 +4473,7 @@ export class TradeApi implements TradeApiInterface {
     /**
      * Order modify function, currently only LIMIT order modification is supported, modified orders will be reordered in the match queue
      *
-     * Weight(IP): 1
+     * Weight(IP): 0
      *
      * Security Type: TRADE
      *
@@ -3515,6 +4520,86 @@ export class TradeApi implements TradeApiInterface {
     }
 
     /**
+     * Send in a new algo (conditional) order. Use this endpoint to place **TP/SL (Take Profit / Stop Loss)** and trailing stop orders on COIN-M Futures. Supported order types under `algoType=CONDITIONAL` are `STOP_MARKET`, `TAKE_PROFIT_MARKET`, `STOP`, `TAKE_PROFIT`, and `TRAILING_STOP_MARKET`.
+     *
+     * Weight: 1 on 10s order rate limit(X-MBX-ORDER-COUNT-10S);
+     * 1 on 1min order rate limit(X-MBX-ORDER-COUNT-1M);
+     * 0 on IP rate limit(x-mbx-used-weight-1m)
+     *
+     * Security Type: TRADE
+     *
+     * Notes:
+     * - Algo order with type `STOP`, parameter `timeInForce` can be sent (default `GTC`).
+     * - Algo order with type `TAKE_PROFIT`, parameter `timeInForce` can be sent ( default `GTC`).
+     * - Condition orders will be triggered when:
+     * - If parameter`priceProtect`is sent as true:
+     * - when price reaches the `triggerPrice` ，the difference rate between "MARK_PRICE" and "CONTRACT_PRICE" cannot be larger than the "triggerProtect" of the symbol
+     * - "triggerProtect" of a symbol can be got from `GET /dapi/v1/exchangeInfo`
+     * - `STOP`, `STOP_MARKET`:
+     * - BUY: latest price ("MARK_PRICE" or "CONTRACT_PRICE") >= `triggerPrice`
+     * - SELL: latest price ("MARK_PRICE" or "CONTRACT_PRICE") <= `triggerPrice`
+     * - `TAKE_PROFIT`, `TAKE_PROFIT_MARKET`:
+     * - BUY: latest price ("MARK_PRICE" or "CONTRACT_PRICE") <= `triggerPrice`
+     * - SELL: latest price ("MARK_PRICE" or "CONTRACT_PRICE") >= `triggerPrice`
+     * - `TRAILING_STOP_MARKET`:
+     * - BUY: the lowest price after order placed <= `activatePrice`, and the latest price >= the lowest price * (1 + `callbackRate`)
+     * - SELL: the highest price after order placed >= `activatePrice`, and the latest price <= the highest price * (1 - `callbackRate`)
+     * - For `TRAILING_STOP_MARKET`, if you got such error code. > `{"code": -2021, "msg": "Order would immediately trigger."}` > means that the parameters you send do not meet the following requirements:
+     * - BUY: `activatePrice` should be smaller than latest price.
+     * - SELL: `activatePrice` should be larger than latest price.
+     * - `STOP_MARKET`, `TAKE_PROFIT_MARKET` with `closePosition`=`true`:
+     * - Follow the same rules for condition orders.
+     * - If triggered，**close all** current long position( if `SELL`) or current short position( if `BUY`).
+     * - Cannot be used with `quantity` parameter
+     * - Cannot be used with `reduceOnly` parameter
+     * - In Hedge Mode,cannot be used with `BUY` orders in `LONG` position side. and cannot be used with `SELL` orders in `SHORT` position side
+     * - `selfTradePreventionMode` is only effective when `timeInForce` set to `IOC` or `GTC`.
+     *
+     * @summary New Algo Order (TRADE)
+     * @param {NewAlgoOrderRequest} requestParameters Request parameters.
+     * @returns {Promise<RestApiResponse<NewAlgoOrderResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TradeApi
+     * @see {@link https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-coin-m-futures/api/rest-api/trade#new-algo-order Binance API Documentation}
+     */
+    public async newAlgoOrder(
+        requestParameters: NewAlgoOrderRequest
+    ): Promise<RestApiResponse<NewAlgoOrderResponse>> {
+        const localVarAxiosArgs = await this.localVarAxiosParamCreator.newAlgoOrder(
+            requestParameters?.algoType,
+            requestParameters?.symbol,
+            requestParameters?.side,
+            requestParameters?.type,
+            requestParameters?.positionSide,
+            requestParameters?.timeInForce,
+            requestParameters?.quantity,
+            requestParameters?.price,
+            requestParameters?.triggerPrice,
+            requestParameters?.workingType,
+            requestParameters?.priceMatch,
+            requestParameters?.closePosition,
+            requestParameters?.priceProtect,
+            requestParameters?.reduceOnly,
+            requestParameters?.activatePrice,
+            requestParameters?.callbackRate,
+            requestParameters?.clientAlgoId,
+            requestParameters?.newOrderRespType,
+            requestParameters?.selfTradePreventionMode,
+            requestParameters?.recvWindow
+        );
+        return sendRequest<NewAlgoOrderResponse>(
+            this.configuration,
+            localVarAxiosArgs.endpoint,
+            localVarAxiosArgs.method,
+            localVarAxiosArgs.queryParams,
+            localVarAxiosArgs.bodyParams,
+            localVarAxiosArgs.headerParams,
+            localVarAxiosArgs?.timeUnit,
+            { isSigned: true }
+        );
+    }
+
+    /**
      * Send in a new order.
      *
      * Weight: 1 on 1min order rate limit(X-MBX-ORDER-COUNT-1M)
@@ -3532,13 +4617,13 @@ export class TradeApi implements TradeApiInterface {
      * - "triggerProtect" of a symbol can be got from `GET /dapi/v1/exchangeInfo`
      * - `STOP`, `STOP_MARKET`:
      * - BUY: latest price ("MARK_PRICE" or "CONTRACT_PRICE") >= `stopPrice`
-     * - SELL: latest price ("MARK_PRICE" or "CONTRACT_PRICE")
-     * -`TAKE_PROFIT`, `TAKE_PROFIT_MARKET`:
-     * - BUY: latest price ("MARK_PRICE" or "CONTRACT_PRICE")
+     * - SELL: latest price ("MARK_PRICE" or "CONTRACT_PRICE") <= `stopPrice`
+     * - `TAKE_PROFIT`, `TAKE_PROFIT_MARKET`:
+     * - BUY: latest price ("MARK_PRICE" or "CONTRACT_PRICE") <= `stopPrice`
      * - SELL: latest price ("MARK_PRICE" or "CONTRACT_PRICE") >= `stopPrice`
      * - `TRAILING_STOP_MARKET`:
-     * - BUY: the lowest price after order placed ``= the lowest price * (1 + `callbackRate`)
-     * - SELL: the highest price after order placed >= `activationPrice`, and the latest price
+     * - BUY: the lowest price after order placed <= `activationPrice`, and the latest price >= the lowest price * (1 + `callbackRate`)
+     * - SELL: the highest price after order placed >= `activationPrice`, and the latest price <= the highest price * (1 - `callbackRate`)
      *
      * - For `TRAILING_STOP_MARKET`, if you got such error code. > `{"code": -2021, "msg": "Order would immediately trigger."}` > means that the parameters you send do not meet the following requirements:
      * - BUY: `activationPrice` should be smaller than latest price.
@@ -3722,6 +4807,93 @@ export class TradeApi implements TradeApiInterface {
     }
 
     /**
+     * Check the status of an algo (conditional) order, such as TP/SL (Take Profit / Stop Loss) or trailing stop orders on COIN-M Futures.
+     *
+     * These orders will not be found:
+     * order status is `CANCELED` or `EXPIRED` **AND** order has NO filled trade **AND** created time + 3 days < current time
+     * order create time + 90 days < current time
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: USER_DATA
+     *
+     * Notes:
+     * - Either `algoId` or `clientAlgoId` must be sent.
+     * - `algoId` is self-increment for each specific `symbol`
+     *
+     * @summary Query Algo Order (USER_DATA)
+     * @param {QueryAlgoOrderRequest} requestParameters Request parameters.
+     * @returns {Promise<RestApiResponse<QueryAlgoOrderResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TradeApi
+     * @see {@link https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-coin-m-futures/api/rest-api/trade#query-algo-order Binance API Documentation}
+     */
+    public async queryAlgoOrder(
+        requestParameters: QueryAlgoOrderRequest = {}
+    ): Promise<RestApiResponse<QueryAlgoOrderResponse>> {
+        const localVarAxiosArgs = await this.localVarAxiosParamCreator.queryAlgoOrder(
+            requestParameters?.algoId,
+            requestParameters?.clientAlgoId,
+            requestParameters?.recvWindow
+        );
+        return sendRequest<QueryAlgoOrderResponse>(
+            this.configuration,
+            localVarAxiosArgs.endpoint,
+            localVarAxiosArgs.method,
+            localVarAxiosArgs.queryParams,
+            localVarAxiosArgs.bodyParams,
+            localVarAxiosArgs.headerParams,
+            localVarAxiosArgs?.timeUnit,
+            { isSigned: true }
+        );
+    }
+
+    /**
+     * Get all algo (conditional) orders — active, CANCELED, TRIGGERED, or FINISHED — including TP/SL (Take Profit / Stop Loss) and trailing stop orders on COIN-M Futures.
+     *
+     * These orders will not be found:
+     * order status is `CANCELED` or `EXPIRED` **AND** order has NO filled trade **AND** created time + 3 days < current time
+     * order create time + 90 days < current time
+     *
+     * Weight(IP): 5
+     *
+     * Security Type: USER_DATA
+     *
+     * Notes:
+     * - If `algoId` is set, it will get orders >= that `algoId`. Otherwise most recent orders are returned.
+     * - The query time period must be less than 7 days( default as the recent 7 days).
+     *
+     * @summary Query All Algo Orders (USER_DATA)
+     * @param {QueryAllAlgoOrdersRequest} requestParameters Request parameters.
+     * @returns {Promise<RestApiResponse<QueryAllAlgoOrdersResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TradeApi
+     * @see {@link https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-coin-m-futures/api/rest-api/trade#query-all-algo-orders Binance API Documentation}
+     */
+    public async queryAllAlgoOrders(
+        requestParameters: QueryAllAlgoOrdersRequest
+    ): Promise<RestApiResponse<QueryAllAlgoOrdersResponse>> {
+        const localVarAxiosArgs = await this.localVarAxiosParamCreator.queryAllAlgoOrders(
+            requestParameters?.symbol,
+            requestParameters?.algoId,
+            requestParameters?.startTime,
+            requestParameters?.endTime,
+            requestParameters?.limit,
+            requestParameters?.recvWindow
+        );
+        return sendRequest<QueryAllAlgoOrdersResponse>(
+            this.configuration,
+            localVarAxiosArgs.endpoint,
+            localVarAxiosArgs.method,
+            localVarAxiosArgs.queryParams,
+            localVarAxiosArgs.bodyParams,
+            localVarAxiosArgs.headerParams,
+            localVarAxiosArgs?.timeUnit,
+            { isSigned: true }
+        );
+    }
+
+    /**
      * Query Current Open Order
      *
      * Weight(IP): 1
@@ -3869,6 +5041,75 @@ export enum ModifyOrderPriceMatchEnum {
     QUEUE_5 = 'QUEUE_5',
     QUEUE_10 = 'QUEUE_10',
     QUEUE_20 = 'QUEUE_20',
+}
+
+export enum NewAlgoOrderAlgoTypeEnum {
+    CONDITIONAL = 'CONDITIONAL',
+}
+
+export enum NewAlgoOrderSideEnum {
+    BUY = 'BUY',
+    SELL = 'SELL',
+}
+
+export enum NewAlgoOrderTypeEnum {
+    LIMIT = 'LIMIT',
+    MARKET = 'MARKET',
+    STOP = 'STOP',
+    STOP_MARKET = 'STOP_MARKET',
+    TAKE_PROFIT = 'TAKE_PROFIT',
+    TAKE_PROFIT_MARKET = 'TAKE_PROFIT_MARKET',
+    TRAILING_STOP_MARKET = 'TRAILING_STOP_MARKET',
+}
+
+export enum NewAlgoOrderTimeInForceEnum {
+    GTC = 'GTC',
+    IOC = 'IOC',
+    FOK = 'FOK',
+    GTX = 'GTX',
+}
+
+export enum NewAlgoOrderWorkingTypeEnum {
+    MARK_PRICE = 'MARK_PRICE',
+    CONTRACT_PRICE = 'CONTRACT_PRICE',
+}
+
+export enum NewAlgoOrderPriceMatchEnum {
+    OPPONENT = 'OPPONENT',
+    OPPONENT_5 = 'OPPONENT_5',
+    OPPONENT_10 = 'OPPONENT_10',
+    OPPONENT_20 = 'OPPONENT_20',
+    QUEUE = 'QUEUE',
+    QUEUE_5 = 'QUEUE_5',
+    QUEUE_10 = 'QUEUE_10',
+    QUEUE_20 = 'QUEUE_20',
+}
+
+export enum NewAlgoOrderClosePositionEnum {
+    TRUE = 'true',
+    FALSE = 'false',
+}
+
+export enum NewAlgoOrderPriceProtectEnum {
+    TRUE = 'true',
+    FALSE = 'false',
+}
+
+export enum NewAlgoOrderReduceOnlyEnum {
+    TRUE = 'true',
+    FALSE = 'false',
+}
+
+export enum NewAlgoOrderNewOrderRespTypeEnum {
+    ACK = 'ACK',
+    RESULT = 'RESULT',
+}
+
+export enum NewAlgoOrderSelfTradePreventionModeEnum {
+    NONE = 'NONE',
+    EXPIRE_TAKER = 'EXPIRE_TAKER',
+    EXPIRE_BOTH = 'EXPIRE_BOTH',
+    EXPIRE_MAKER = 'EXPIRE_MAKER',
 }
 
 export enum NewOrderSideEnum {
