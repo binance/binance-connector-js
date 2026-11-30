@@ -1257,18 +1257,11 @@ export class WebsocketStreamsBase extends WebsocketCommon {
         targetConnection: WebsocketConnection,
         oldWSConnection: WebSocketClient
     ): void {
-        if (!this.signedStreams) {
-            this.processPendingSubscriptions(targetConnection);
-            super.onOpen(url, targetConnection, oldWSConnection);
-            return;
-        }
-
-        // For signed streams the base handler runs first so that the reconnection
-        // flags are cleared before the streams are (re)subscribed on this connection.
+        // Establish readiness before flushing subscriptions, and let open listeners close it first.
         super.onOpen(url, targetConnection, oldWSConnection);
         if (!this.isConnectionReady(targetConnection)) return;
         this.processPendingSubscriptions(targetConnection);
-        this.scheduleSignedStreamsPing(targetConnection);
+        if (this.signedStreams) this.scheduleSignedStreamsPing(targetConnection);
     }
 
     /**
@@ -1428,6 +1421,9 @@ export class WebsocketStreamsBase extends WebsocketCommon {
                     this.send(JSON.stringify(payload), undefined, false, 0, connection);
                 }
 
+                connection.pendingSubscriptions = connection.pendingSubscriptions?.filter(
+                    (pending) => pending !== stream
+                );
                 this.streamConnectionMap.delete(key);
                 this.streamCallbackMap.delete(key);
             }

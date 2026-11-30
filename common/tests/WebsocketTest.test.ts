@@ -3475,6 +3475,10 @@ describe('WebsocketStreamsBase', () => {
     });
 
     describe('onOpen()', () => {
+        beforeEach(() => {
+            connectionPool[0].ws = createMockWebSocket(WebSocketClient.OPEN);
+        });
+
         it('should process pending subscriptions when the connection opens', () => {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             jest.spyOn(wsStreams as any, 'processPendingSubscriptions');
