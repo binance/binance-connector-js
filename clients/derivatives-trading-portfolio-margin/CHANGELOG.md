@@ -1,5 +1,31 @@
 # Changelog
 
+## 22.2.0 - 2026-11-30
+
+### Added (6)
+
+#### REST API
+
+- `cancelAllCmAlgoOpenOrders()` (`DELETE /papi/v1/cm/algo/allOpenOrders`)
+- `cancelCmAlgoOrder()` (`DELETE /papi/v1/cm/algo/order`)
+- `newCmAlgoOrder()` (`POST /papi/v1/cm/algo/order`)
+- `queryAllCurrentCmOpenAlgoOrders()` (`GET /papi/v1/cm/algo/openAlgoOrders`)
+- `queryCmAlgoOrderHistory()` (`GET /papi/v1/cm/algo/allAlgoOrders`)
+- `queryCurrentCmOpenAlgoOrder()` (`GET /papi/v1/cm/algo/algoOrder`)
+
+### Changed (7)
+
+- Update `@binance/common` library to version `2.5.6`.
+
+#### REST API
+
+- Added response schema `queryAllCurrentCmOpenAlgoOrdersResponse`
+- Added response schema `queryCurrentCmOpenAlgoOrderResponse`
+- Added response schema `queryCmAlgoOrderHistoryResponse`
+- Added response schema `cancelAllCmAlgoOpenOrdersResponse`
+- Added response schema `newCmAlgoOrderResponse`
+- Added response schema `cancelCmAlgoOrderResponse`
+
 ## 22.1.0 - 2026-11-24
 
 ### Added (6)

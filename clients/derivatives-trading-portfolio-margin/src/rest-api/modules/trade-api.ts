@@ -19,10 +19,12 @@ import {
     type RequestArgs,
 } from '@binance/common';
 import type {
+    CancelAllCmAlgoOpenOrdersResponse,
     CancelAllCmOpenConditionalOrdersResponse,
     CancelAllCmOpenOrdersResponse,
     CancelAllUmAlgoOpenOrdersResponse,
     CancelAllUmOpenOrdersResponse,
+    CancelCmAlgoOrderResponse,
     CancelCmConditionalOrderResponse,
     CancelCmOrderResponse,
     CancelMarginAccountAllOpenOrdersOnASymbolResponse,
@@ -41,6 +43,7 @@ import type {
     MarginAccountTradeListResponse,
     ModifyCmOrderResponse,
     ModifyUmOrderResponse,
+    NewCmAlgoOrderResponse,
     NewCmConditionalOrderResponse,
     NewCmOrderResponse,
     NewMarginOrderResponse,
@@ -48,15 +51,18 @@ import type {
     NewUmOrderResponse,
     QueryAllCmConditionalOrdersResponse,
     QueryAllCmOrdersResponse,
+    QueryAllCurrentCmOpenAlgoOrdersResponse,
     QueryAllCurrentCmOpenConditionalOrdersResponse,
     QueryAllCurrentCmOpenOrdersResponse,
     QueryAllCurrentUmOpenAlgoOrdersResponse,
     QueryAllCurrentUmOpenOrdersResponse,
     QueryAllMarginAccountOrdersResponse,
     QueryAllUmOrdersResponse,
+    QueryCmAlgoOrderHistoryResponse,
     QueryCmConditionalOrderHistoryResponse,
     QueryCmModifyOrderHistoryResponse,
     QueryCmOrderResponse,
+    QueryCurrentCmOpenAlgoOrderResponse,
     QueryCurrentCmOpenConditionalOrderResponse,
     QueryCurrentCmOpenOrderResponse,
     QueryCurrentMarginOpenOrderResponse,
@@ -82,6 +88,49 @@ import type {
  */
 const TradeApiAxiosParamCreator = function (configuration: ConfigurationRestAPI) {
     return {
+        /**
+         * Cancel All CM Algo Open Orders
+         *
+         * Weight(IP): 1
+         *
+         * Security Type: TRADE
+         *
+         * @summary Cancel All CM Algo Open Orders (TRADE)
+         * @param {string} symbol Symbol
+         * @param {number | bigint} [recvWindow]
+         *
+         * @throws {RequiredError}
+         */
+        cancelAllCmAlgoOpenOrders: async (
+            symbol: string,
+            recvWindow?: number | bigint
+        ): Promise<RequestArgs> => {
+            // verify required parameter 'symbol' is not null or undefined
+            assertParamExists('cancelAllCmAlgoOpenOrders', 'symbol', symbol);
+
+            const localVarQueryParameter: Record<string, unknown> = {};
+            const localVarBodyParameter: Record<string, unknown> = {};
+            const localVarHeaderParameter: Record<string, unknown> = {};
+
+            if (symbol !== undefined && symbol !== null) {
+                localVarQueryParameter['symbol'] = symbol;
+            }
+            if (recvWindow !== undefined && recvWindow !== null) {
+                localVarQueryParameter['recvWindow'] = recvWindow;
+            }
+
+            let _timeUnit: TimeUnit | undefined;
+            if ('timeUnit' in configuration) _timeUnit = configuration.timeUnit as TimeUnit;
+
+            return {
+                endpoint: '/papi/v1/cm/algo/allOpenOrders',
+                method: 'DELETE',
+                queryParams: localVarQueryParameter,
+                bodyParams: localVarBodyParameter,
+                headerParams: localVarHeaderParameter,
+                timeUnit: _timeUnit,
+            };
+        },
         /**
          * Cancel All CM Open Conditional Orders
          *
@@ -247,6 +296,54 @@ const TradeApiAxiosParamCreator = function (configuration: ConfigurationRestAPI)
 
             return {
                 endpoint: '/papi/v1/um/allOpenOrders',
+                method: 'DELETE',
+                queryParams: localVarQueryParameter,
+                bodyParams: localVarBodyParameter,
+                headerParams: localVarHeaderParameter,
+                timeUnit: _timeUnit,
+            };
+        },
+        /**
+         * Cancel an active CM algo order
+         *
+         * Weight(IP): 1
+         *
+         * Security Type: TRADE
+         *
+         * Notes:
+         * - Either `algoId` or `clientAlgoId` must be sent.
+         *
+         * @summary Cancel CM Algo Order (TRADE)
+         * @param {number | bigint} [algoId] Algo order ID
+         * @param {string} [clientAlgoId] Client algo order ID
+         * @param {number | bigint} [recvWindow]
+         *
+         * @throws {RequiredError}
+         */
+        cancelCmAlgoOrder: async (
+            algoId?: number | bigint,
+            clientAlgoId?: string,
+            recvWindow?: number | bigint
+        ): Promise<RequestArgs> => {
+            const localVarQueryParameter: Record<string, unknown> = {};
+            const localVarBodyParameter: Record<string, unknown> = {};
+            const localVarHeaderParameter: Record<string, unknown> = {};
+
+            if (algoId !== undefined && algoId !== null) {
+                localVarQueryParameter['algoId'] = algoId;
+            }
+            if (clientAlgoId !== undefined && clientAlgoId !== null) {
+                localVarQueryParameter['clientAlgoId'] = clientAlgoId;
+            }
+            if (recvWindow !== undefined && recvWindow !== null) {
+                localVarQueryParameter['recvWindow'] = recvWindow;
+            }
+
+            let _timeUnit: TimeUnit | undefined;
+            if ('timeUnit' in configuration) _timeUnit = configuration.timeUnit as TimeUnit;
+
+            return {
+                endpoint: '/papi/v1/cm/algo/order',
                 method: 'DELETE',
                 queryParams: localVarQueryParameter,
                 bodyParams: localVarBodyParameter,
@@ -1366,6 +1463,155 @@ const TradeApiAxiosParamCreator = function (configuration: ConfigurationRestAPI)
             };
         },
         /**
+         * Place new CM conditional order
+         *
+         * Weight(IP): 1
+         *
+         * Security Type: TRADE
+         *
+         * Notes:
+         * - Algo order with type `STOP`, parameter `timeInForce` can be sent (default `GTC`).
+         * - Algo order with type `TAKE_PROFIT`, parameter `timeInForce` can be sent (default `GTC`).
+         * - Condition orders will be triggered when price reaches the `triggerPrice`.
+         * - `STOP`, `STOP_MARKET`: BUY: latest price >= `triggerPrice`; SELL: latest price <= `triggerPrice`.
+         * - `TAKE_PROFIT`, `TAKE_PROFIT_MARKET`: BUY: latest price <= `triggerPrice`; SELL: latest price >= `triggerPrice`.
+         * - `TRAILING_STOP_MARKET`: BUY: lowest price after order placed <= `activatePrice`, and latest price >= lowest price * (1 + `callbackRate`); SELL: highest price after order placed >= `activatePrice`, and latest price <= highest price * (1 - `callbackRate`).
+         * - `STOP_MARKET`, `TAKE_PROFIT_MARKET` with `closePosition`=`true`: follow the same rules for conditional orders; if triggered, close all current long position (if `SELL`) or current short position (if `BUY`); cannot be used with `quantity` parameter; cannot be used with `reduceOnly` parameter; in Hedge Mode, cannot be used with `BUY` orders in `LONG` position side, and cannot be used with `SELL` orders in `SHORT` position side.
+         * - `selfTradePreventionMode` is only effective when `timeInForce` set to `IOC` or `GTC`.
+         *
+         * @summary New CM Algo Order (TRADE)
+         * @param {NewCmAlgoOrderAlgoTypeEnum} algoType Only support `CONDITIONAL`
+         * @param {string} symbol
+         * @param {NewCmAlgoOrderSideEnum} side
+         * @param {NewCmAlgoOrderTypeEnum} type Conditional order type
+         * @param {NewCmAlgoOrderPositionSideEnum} [positionSide] Default `BOTH` for One-way Mode; `LONG` or `SHORT` for Hedge Mode
+         * @param {NewCmAlgoOrderTimeInForceEnum} [timeInForce]
+         * @param {number} [quantity] Order quantity measured by contract number. Cannot be sent with `closePosition`=`true`(Close-All)
+         * @param {number} [price] Order price
+         * @param {number} [triggerPrice] Trigger price
+         * @param {NewCmAlgoOrderWorkingTypeEnum} [workingType] Trigger price type. Default `CONTRACT_PRICE`
+         * @param {NewCmAlgoOrderPriceMatchEnum} [priceMatch] Can't be passed together with `price`
+         * @param {NewCmAlgoOrderClosePositionEnum} [closePosition] Close-All, used with `STOP_MARKET` or `TAKE_PROFIT_MARKET`.
+         * @param {NewCmAlgoOrderPriceProtectEnum} [priceProtect] Price protection. Default `false`
+         * @param {NewCmAlgoOrderReduceOnlyEnum} [reduceOnly] Cannot be sent in Hedge Mode; cannot be sent with `closePosition`=`true`
+         * @param {number} [activatePrice] Used with `TRAILING_STOP_MARKET`, default as latest price
+         * @param {number} [callbackRate] Used with `TRAILING_STOP_MARKET`, min 0.1, max 20 (1 = 1%)
+         * @param {string} [clientAlgoId] Unique id among open orders. Auto-generated if not sent
+         * @param {NewCmAlgoOrderNewOrderRespTypeEnum} [newOrderRespType]
+         * @param {NewCmAlgoOrderSelfTradePreventionModeEnum} [selfTradePreventionMode]
+         * @param {number | bigint} [recvWindow]
+         *
+         * @throws {RequiredError}
+         */
+        newCmAlgoOrder: async (
+            algoType: NewCmAlgoOrderAlgoTypeEnum,
+            symbol: string,
+            side: NewCmAlgoOrderSideEnum,
+            type: NewCmAlgoOrderTypeEnum,
+            positionSide?: NewCmAlgoOrderPositionSideEnum,
+            timeInForce?: NewCmAlgoOrderTimeInForceEnum,
+            quantity?: number,
+            price?: number,
+            triggerPrice?: number,
+            workingType?: NewCmAlgoOrderWorkingTypeEnum,
+            priceMatch?: NewCmAlgoOrderPriceMatchEnum,
+            closePosition?: NewCmAlgoOrderClosePositionEnum,
+            priceProtect?: NewCmAlgoOrderPriceProtectEnum,
+            reduceOnly?: NewCmAlgoOrderReduceOnlyEnum,
+            activatePrice?: number,
+            callbackRate?: number,
+            clientAlgoId?: string,
+            newOrderRespType?: NewCmAlgoOrderNewOrderRespTypeEnum,
+            selfTradePreventionMode?: NewCmAlgoOrderSelfTradePreventionModeEnum,
+            recvWindow?: number | bigint
+        ): Promise<RequestArgs> => {
+            // verify required parameter 'algoType' is not null or undefined
+            assertParamExists('newCmAlgoOrder', 'algoType', algoType);
+            // verify required parameter 'symbol' is not null or undefined
+            assertParamExists('newCmAlgoOrder', 'symbol', symbol);
+            // verify required parameter 'side' is not null or undefined
+            assertParamExists('newCmAlgoOrder', 'side', side);
+            // verify required parameter 'type' is not null or undefined
+            assertParamExists('newCmAlgoOrder', 'type', type);
+
+            const localVarQueryParameter: Record<string, unknown> = {};
+            const localVarBodyParameter: Record<string, unknown> = {};
+            const localVarHeaderParameter: Record<string, unknown> = {};
+
+            if (algoType !== undefined && algoType !== null) {
+                localVarQueryParameter['algoType'] = algoType;
+            }
+            if (symbol !== undefined && symbol !== null) {
+                localVarQueryParameter['symbol'] = symbol;
+            }
+            if (side !== undefined && side !== null) {
+                localVarQueryParameter['side'] = side;
+            }
+            if (positionSide !== undefined && positionSide !== null) {
+                localVarQueryParameter['positionSide'] = positionSide;
+            }
+            if (type !== undefined && type !== null) {
+                localVarQueryParameter['type'] = type;
+            }
+            if (timeInForce !== undefined && timeInForce !== null) {
+                localVarQueryParameter['timeInForce'] = timeInForce;
+            }
+            if (quantity !== undefined && quantity !== null) {
+                localVarQueryParameter['quantity'] = quantity;
+            }
+            if (price !== undefined && price !== null) {
+                localVarQueryParameter['price'] = price;
+            }
+            if (triggerPrice !== undefined && triggerPrice !== null) {
+                localVarQueryParameter['triggerPrice'] = triggerPrice;
+            }
+            if (workingType !== undefined && workingType !== null) {
+                localVarQueryParameter['workingType'] = workingType;
+            }
+            if (priceMatch !== undefined && priceMatch !== null) {
+                localVarQueryParameter['priceMatch'] = priceMatch;
+            }
+            if (closePosition !== undefined && closePosition !== null) {
+                localVarQueryParameter['closePosition'] = closePosition;
+            }
+            if (priceProtect !== undefined && priceProtect !== null) {
+                localVarQueryParameter['priceProtect'] = priceProtect;
+            }
+            if (reduceOnly !== undefined && reduceOnly !== null) {
+                localVarQueryParameter['reduceOnly'] = reduceOnly;
+            }
+            if (activatePrice !== undefined && activatePrice !== null) {
+                localVarQueryParameter['activatePrice'] = activatePrice;
+            }
+            if (callbackRate !== undefined && callbackRate !== null) {
+                localVarQueryParameter['callbackRate'] = callbackRate;
+            }
+            if (clientAlgoId !== undefined && clientAlgoId !== null) {
+                localVarQueryParameter['clientAlgoId'] = clientAlgoId;
+            }
+            if (newOrderRespType !== undefined && newOrderRespType !== null) {
+                localVarQueryParameter['newOrderRespType'] = newOrderRespType;
+            }
+            if (selfTradePreventionMode !== undefined && selfTradePreventionMode !== null) {
+                localVarQueryParameter['selfTradePreventionMode'] = selfTradePreventionMode;
+            }
+            if (recvWindow !== undefined && recvWindow !== null) {
+                localVarQueryParameter['recvWindow'] = recvWindow;
+            }
+
+            let _timeUnit: TimeUnit | undefined;
+            if ('timeUnit' in configuration) _timeUnit = configuration.timeUnit as TimeUnit;
+
+            return {
+                endpoint: '/papi/v1/cm/algo/order',
+                method: 'POST',
+                queryParams: localVarQueryParameter,
+                bodyParams: localVarBodyParameter,
+                headerParams: localVarHeaderParameter,
+                timeUnit: _timeUnit,
+            };
+        },
+        /**
          * New CM Conditional Order
          *
          * Weight(IP): 1
@@ -2120,6 +2366,59 @@ const TradeApiAxiosParamCreator = function (configuration: ConfigurationRestAPI)
             };
         },
         /**
+         * Get all CM open algo orders on a symbol. If the symbol is not sent, orders for all symbols will be returned.
+         *
+         * Weight(IP): 1
+         *
+         * Security Type: USER_DATA
+         *
+         * Notes:
+         * - Weight: 1 for a single symbol; 40 when the symbol parameter is omitted.
+         *
+         * @summary Query All Current CM Open Algo Orders (USER_DATA)
+         * @param {string} [algoType]
+         * @param {string} [symbol]
+         * @param {number | bigint} [algoId]
+         * @param {number | bigint} [recvWindow]
+         *
+         * @throws {RequiredError}
+         */
+        queryAllCurrentCmOpenAlgoOrders: async (
+            algoType?: string,
+            symbol?: string,
+            algoId?: number | bigint,
+            recvWindow?: number | bigint
+        ): Promise<RequestArgs> => {
+            const localVarQueryParameter: Record<string, unknown> = {};
+            const localVarBodyParameter: Record<string, unknown> = {};
+            const localVarHeaderParameter: Record<string, unknown> = {};
+
+            if (algoType !== undefined && algoType !== null) {
+                localVarQueryParameter['algoType'] = algoType;
+            }
+            if (symbol !== undefined && symbol !== null) {
+                localVarQueryParameter['symbol'] = symbol;
+            }
+            if (algoId !== undefined && algoId !== null) {
+                localVarQueryParameter['algoId'] = algoId;
+            }
+            if (recvWindow !== undefined && recvWindow !== null) {
+                localVarQueryParameter['recvWindow'] = recvWindow;
+            }
+
+            let _timeUnit: TimeUnit | undefined;
+            if ('timeUnit' in configuration) _timeUnit = configuration.timeUnit as TimeUnit;
+
+            return {
+                endpoint: '/papi/v1/cm/algo/openAlgoOrders',
+                method: 'GET',
+                queryParams: localVarQueryParameter,
+                bodyParams: localVarBodyParameter,
+                headerParams: localVarHeaderParameter,
+                timeUnit: _timeUnit,
+            };
+        },
+        /**
          * Get all open conditional orders on a symbol. **Careful** when accessing this with no symbol.
          *
          * Weight: - 1 for a single `symbol`
@@ -2443,6 +2742,73 @@ const TradeApiAxiosParamCreator = function (configuration: ConfigurationRestAPI)
             };
         },
         /**
+         * Get all algo orders: ACTIVE, CANCELED, TRIGGERED or FINISHED.
+         *
+         * Weight(IP): 5
+         *
+         * Security Type: USER_DATA
+         *
+         * Notes:
+         * - If `algoId` is set, it will get orders >= that `algoId`. Otherwise most recent orders are returned.
+         * - The query time period must be less than 7 days (default as the recent 7 days).
+         *
+         * @summary Query CM Algo Order History (USER_DATA)
+         * @param {string} symbol
+         * @param {number | bigint} [algoId] Only return orders >= this algoId
+         * @param {number | bigint} [startTime]
+         * @param {number | bigint} [endTime]
+         * @param {number | bigint} [limit] Default 500; max 1000
+         * @param {number | bigint} [recvWindow]
+         *
+         * @throws {RequiredError}
+         */
+        queryCmAlgoOrderHistory: async (
+            symbol: string,
+            algoId?: number | bigint,
+            startTime?: number | bigint,
+            endTime?: number | bigint,
+            limit?: number | bigint,
+            recvWindow?: number | bigint
+        ): Promise<RequestArgs> => {
+            // verify required parameter 'symbol' is not null or undefined
+            assertParamExists('queryCmAlgoOrderHistory', 'symbol', symbol);
+
+            const localVarQueryParameter: Record<string, unknown> = {};
+            const localVarBodyParameter: Record<string, unknown> = {};
+            const localVarHeaderParameter: Record<string, unknown> = {};
+
+            if (symbol !== undefined && symbol !== null) {
+                localVarQueryParameter['symbol'] = symbol;
+            }
+            if (algoId !== undefined && algoId !== null) {
+                localVarQueryParameter['algoId'] = algoId;
+            }
+            if (startTime !== undefined && startTime !== null) {
+                localVarQueryParameter['startTime'] = startTime;
+            }
+            if (endTime !== undefined && endTime !== null) {
+                localVarQueryParameter['endTime'] = endTime;
+            }
+            if (limit !== undefined && limit !== null) {
+                localVarQueryParameter['limit'] = limit;
+            }
+            if (recvWindow !== undefined && recvWindow !== null) {
+                localVarQueryParameter['recvWindow'] = recvWindow;
+            }
+
+            let _timeUnit: TimeUnit | undefined;
+            if ('timeUnit' in configuration) _timeUnit = configuration.timeUnit as TimeUnit;
+
+            return {
+                endpoint: '/papi/v1/cm/algo/allAlgoOrders',
+                method: 'GET',
+                queryParams: localVarQueryParameter,
+                bodyParams: localVarBodyParameter,
+                headerParams: localVarHeaderParameter,
+                timeUnit: _timeUnit,
+            };
+        },
+        /**
          * Query CM Conditional Order History
          *
          * Weight(IP): 1
@@ -2627,6 +2993,54 @@ const TradeApiAxiosParamCreator = function (configuration: ConfigurationRestAPI)
 
             return {
                 endpoint: '/papi/v1/cm/order',
+                method: 'GET',
+                queryParams: localVarQueryParameter,
+                bodyParams: localVarBodyParameter,
+                headerParams: localVarHeaderParameter,
+                timeUnit: _timeUnit,
+            };
+        },
+        /**
+         * Check a CM algo order's status. Orders will not be found if: status is CANCELED/EXPIRED with no fills and created 3+ days ago; or created 90+ days ago.
+         *
+         * Weight(IP): 1
+         *
+         * Security Type: USER_DATA
+         *
+         * Notes:
+         * - Either `algoId` or `clientAlgoId` must be sent. `algoId` is self-increment for each specific `symbol`.
+         *
+         * @summary Query Current CM Open Algo Order (USER_DATA)
+         * @param {number | bigint} [algoId] Algo order ID
+         * @param {string} [clientAlgoId] Client algo order ID
+         * @param {number | bigint} [recvWindow]
+         *
+         * @throws {RequiredError}
+         */
+        queryCurrentCmOpenAlgoOrder: async (
+            algoId?: number | bigint,
+            clientAlgoId?: string,
+            recvWindow?: number | bigint
+        ): Promise<RequestArgs> => {
+            const localVarQueryParameter: Record<string, unknown> = {};
+            const localVarBodyParameter: Record<string, unknown> = {};
+            const localVarHeaderParameter: Record<string, unknown> = {};
+
+            if (algoId !== undefined && algoId !== null) {
+                localVarQueryParameter['algoId'] = algoId;
+            }
+            if (clientAlgoId !== undefined && clientAlgoId !== null) {
+                localVarQueryParameter['clientAlgoId'] = clientAlgoId;
+            }
+            if (recvWindow !== undefined && recvWindow !== null) {
+                localVarQueryParameter['recvWindow'] = recvWindow;
+            }
+
+            let _timeUnit: TimeUnit | undefined;
+            if ('timeUnit' in configuration) _timeUnit = configuration.timeUnit as TimeUnit;
+
+            return {
+                endpoint: '/papi/v1/cm/algo/algoOrder',
                 method: 'GET',
                 queryParams: localVarQueryParameter,
                 bodyParams: localVarBodyParameter,
@@ -3645,6 +4059,22 @@ const TradeApiAxiosParamCreator = function (configuration: ConfigurationRestAPI)
  */
 export interface TradeApiInterface {
     /**
+     * Cancel All CM Algo Open Orders
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: TRADE
+     *
+     * @summary Cancel All CM Algo Open Orders (TRADE)
+     * @param {CancelAllCmAlgoOpenOrdersRequest} requestParameters Request parameters.
+     *
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TradeApiInterface
+     */
+    cancelAllCmAlgoOpenOrders(
+        requestParameters: CancelAllCmAlgoOpenOrdersRequest
+    ): Promise<RestApiResponse<CancelAllCmAlgoOpenOrdersResponse>>;
+    /**
      * Cancel All CM Open Conditional Orders
      *
      * Weight(IP): 1
@@ -3708,6 +4138,25 @@ export interface TradeApiInterface {
     cancelAllUmOpenOrders(
         requestParameters: CancelAllUmOpenOrdersRequest
     ): Promise<RestApiResponse<CancelAllUmOpenOrdersResponse>>;
+    /**
+     * Cancel an active CM algo order
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: TRADE
+     *
+     * Notes:
+     * - Either `algoId` or `clientAlgoId` must be sent.
+     *
+     * @summary Cancel CM Algo Order (TRADE)
+     * @param {CancelCmAlgoOrderRequest} requestParameters Request parameters.
+     *
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TradeApiInterface
+     */
+    cancelCmAlgoOrder(
+        requestParameters?: CancelCmAlgoOrderRequest
+    ): Promise<RestApiResponse<CancelCmAlgoOrderResponse>>;
     /**
      * Cancel CM Conditional Order
      *
@@ -4069,6 +4518,32 @@ export interface TradeApiInterface {
         requestParameters: ModifyUmOrderRequest
     ): Promise<RestApiResponse<ModifyUmOrderResponse>>;
     /**
+     * Place new CM conditional order
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: TRADE
+     *
+     * Notes:
+     * - Algo order with type `STOP`, parameter `timeInForce` can be sent (default `GTC`).
+     * - Algo order with type `TAKE_PROFIT`, parameter `timeInForce` can be sent (default `GTC`).
+     * - Condition orders will be triggered when price reaches the `triggerPrice`.
+     * - `STOP`, `STOP_MARKET`: BUY: latest price >= `triggerPrice`; SELL: latest price <= `triggerPrice`.
+     * - `TAKE_PROFIT`, `TAKE_PROFIT_MARKET`: BUY: latest price <= `triggerPrice`; SELL: latest price >= `triggerPrice`.
+     * - `TRAILING_STOP_MARKET`: BUY: lowest price after order placed <= `activatePrice`, and latest price >= lowest price * (1 + `callbackRate`); SELL: highest price after order placed >= `activatePrice`, and latest price <= highest price * (1 - `callbackRate`).
+     * - `STOP_MARKET`, `TAKE_PROFIT_MARKET` with `closePosition`=`true`: follow the same rules for conditional orders; if triggered, close all current long position (if `SELL`) or current short position (if `BUY`); cannot be used with `quantity` parameter; cannot be used with `reduceOnly` parameter; in Hedge Mode, cannot be used with `BUY` orders in `LONG` position side, and cannot be used with `SELL` orders in `SHORT` position side.
+     * - `selfTradePreventionMode` is only effective when `timeInForce` set to `IOC` or `GTC`.
+     *
+     * @summary New CM Algo Order (TRADE)
+     * @param {NewCmAlgoOrderRequest} requestParameters Request parameters.
+     *
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TradeApiInterface
+     */
+    newCmAlgoOrder(
+        requestParameters: NewCmAlgoOrderRequest
+    ): Promise<RestApiResponse<NewCmAlgoOrderResponse>>;
+    /**
      * New CM Conditional Order
      *
      * Weight(IP): 1
@@ -4234,6 +4709,25 @@ export interface TradeApiInterface {
         requestParameters?: QueryAllCmOrdersRequest
     ): Promise<RestApiResponse<QueryAllCmOrdersResponse>>;
     /**
+     * Get all CM open algo orders on a symbol. If the symbol is not sent, orders for all symbols will be returned.
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: USER_DATA
+     *
+     * Notes:
+     * - Weight: 1 for a single symbol; 40 when the symbol parameter is omitted.
+     *
+     * @summary Query All Current CM Open Algo Orders (USER_DATA)
+     * @param {QueryAllCurrentCmOpenAlgoOrdersRequest} requestParameters Request parameters.
+     *
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TradeApiInterface
+     */
+    queryAllCurrentCmOpenAlgoOrders(
+        requestParameters?: QueryAllCurrentCmOpenAlgoOrdersRequest
+    ): Promise<RestApiResponse<QueryAllCurrentCmOpenAlgoOrdersResponse>>;
+    /**
      * Get all open conditional orders on a symbol. **Careful** when accessing this with no symbol.
      *
      * Weight: - 1 for a single `symbol`
@@ -4352,6 +4846,26 @@ export interface TradeApiInterface {
         requestParameters: QueryAllUmOrdersRequest
     ): Promise<RestApiResponse<QueryAllUmOrdersResponse>>;
     /**
+     * Get all algo orders: ACTIVE, CANCELED, TRIGGERED or FINISHED.
+     *
+     * Weight(IP): 5
+     *
+     * Security Type: USER_DATA
+     *
+     * Notes:
+     * - If `algoId` is set, it will get orders >= that `algoId`. Otherwise most recent orders are returned.
+     * - The query time period must be less than 7 days (default as the recent 7 days).
+     *
+     * @summary Query CM Algo Order History (USER_DATA)
+     * @param {QueryCmAlgoOrderHistoryRequest} requestParameters Request parameters.
+     *
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TradeApiInterface
+     */
+    queryCmAlgoOrderHistory(
+        requestParameters: QueryCmAlgoOrderHistoryRequest
+    ): Promise<RestApiResponse<QueryCmAlgoOrderHistoryResponse>>;
+    /**
      * Query CM Conditional Order History
      *
      * Weight(IP): 1
@@ -4417,6 +4931,25 @@ export interface TradeApiInterface {
     queryCmOrder(
         requestParameters: QueryCmOrderRequest
     ): Promise<RestApiResponse<QueryCmOrderResponse>>;
+    /**
+     * Check a CM algo order's status. Orders will not be found if: status is CANCELED/EXPIRED with no fills and created 3+ days ago; or created 90+ days ago.
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: USER_DATA
+     *
+     * Notes:
+     * - Either `algoId` or `clientAlgoId` must be sent. `algoId` is self-increment for each specific `symbol`.
+     *
+     * @summary Query Current CM Open Algo Order (USER_DATA)
+     * @param {QueryCurrentCmOpenAlgoOrderRequest} requestParameters Request parameters.
+     *
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TradeApiInterface
+     */
+    queryCurrentCmOpenAlgoOrder(
+        requestParameters?: QueryCurrentCmOpenAlgoOrderRequest
+    ): Promise<RestApiResponse<QueryCurrentCmOpenAlgoOrderResponse>>;
     /**
      * Query Current CM Open Conditional Order
      *
@@ -4772,6 +5305,26 @@ export interface TradeApiInterface {
 }
 
 /**
+ * Request parameters for cancelAllCmAlgoOpenOrders operation in TradeApi.
+ * @interface CancelAllCmAlgoOpenOrdersRequest
+ */
+export interface CancelAllCmAlgoOpenOrdersRequest {
+    /**
+     * Symbol
+     * @type {string}
+     * @memberof TradeApiCancelAllCmAlgoOpenOrders
+     */
+    readonly symbol: string;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof TradeApiCancelAllCmAlgoOpenOrders
+     */
+    readonly recvWindow?: number | bigint;
+}
+
+/**
  * Request parameters for cancelAllCmOpenConditionalOrders operation in TradeApi.
  * @interface CancelAllCmOpenConditionalOrdersRequest
  */
@@ -4847,6 +5400,33 @@ export interface CancelAllUmOpenOrdersRequest {
      *
      * @type {number | bigint}
      * @memberof TradeApiCancelAllUmOpenOrders
+     */
+    readonly recvWindow?: number | bigint;
+}
+
+/**
+ * Request parameters for cancelCmAlgoOrder operation in TradeApi.
+ * @interface CancelCmAlgoOrderRequest
+ */
+export interface CancelCmAlgoOrderRequest {
+    /**
+     * Algo order ID
+     * @type {number | bigint}
+     * @memberof TradeApiCancelCmAlgoOrder
+     */
+    readonly algoId?: number | bigint;
+
+    /**
+     * Client algo order ID
+     * @type {string}
+     * @memberof TradeApiCancelCmAlgoOrder
+     */
+    readonly clientAlgoId?: string;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof TradeApiCancelCmAlgoOrder
      */
     readonly recvWindow?: number | bigint;
 }
@@ -5576,6 +6156,152 @@ export interface ModifyUmOrderRequest {
 }
 
 /**
+ * Request parameters for newCmAlgoOrder operation in TradeApi.
+ * @interface NewCmAlgoOrderRequest
+ */
+export interface NewCmAlgoOrderRequest {
+    /**
+     * Only support `CONDITIONAL`
+     * @type {'CONDITIONAL'}
+     * @memberof TradeApiNewCmAlgoOrder
+     */
+    readonly algoType: NewCmAlgoOrderAlgoTypeEnum;
+
+    /**
+     *
+     * @type {string}
+     * @memberof TradeApiNewCmAlgoOrder
+     */
+    readonly symbol: string;
+
+    /**
+     *
+     * @type {'BUY' | 'SELL'}
+     * @memberof TradeApiNewCmAlgoOrder
+     */
+    readonly side: NewCmAlgoOrderSideEnum;
+
+    /**
+     * Conditional order type
+     * @type {'STOP' | 'TAKE_PROFIT' | 'STOP_MARKET' | 'TAKE_PROFIT_MARKET' | 'TRAILING_STOP_MARKET'}
+     * @memberof TradeApiNewCmAlgoOrder
+     */
+    readonly type: NewCmAlgoOrderTypeEnum;
+
+    /**
+     * Default `BOTH` for One-way Mode; `LONG` or `SHORT` for Hedge Mode
+     * @type {'BOTH' | 'LONG' | 'SHORT'}
+     * @memberof TradeApiNewCmAlgoOrder
+     */
+    readonly positionSide?: NewCmAlgoOrderPositionSideEnum;
+
+    /**
+     *
+     * @type {'IOC' | 'GTC' | 'FOK' | 'GTX'}
+     * @memberof TradeApiNewCmAlgoOrder
+     */
+    readonly timeInForce?: NewCmAlgoOrderTimeInForceEnum;
+
+    /**
+     * Order quantity measured by contract number. Cannot be sent with `closePosition`=`true`(Close-All)
+     * @type {number}
+     * @memberof TradeApiNewCmAlgoOrder
+     */
+    readonly quantity?: number;
+
+    /**
+     * Order price
+     * @type {number}
+     * @memberof TradeApiNewCmAlgoOrder
+     */
+    readonly price?: number;
+
+    /**
+     * Trigger price
+     * @type {number}
+     * @memberof TradeApiNewCmAlgoOrder
+     */
+    readonly triggerPrice?: number;
+
+    /**
+     * Trigger price type. Default `CONTRACT_PRICE`
+     * @type {'MARK_PRICE' | 'CONTRACT_PRICE'}
+     * @memberof TradeApiNewCmAlgoOrder
+     */
+    readonly workingType?: NewCmAlgoOrderWorkingTypeEnum;
+
+    /**
+     * Can't be passed together with `price`
+     * @type {'OPPONENT' | 'OPPONENT_5' | 'OPPONENT_10' | 'OPPONENT_20' | 'QUEUE' | 'QUEUE_5' | 'QUEUE_10' | 'QUEUE_20'}
+     * @memberof TradeApiNewCmAlgoOrder
+     */
+    readonly priceMatch?: NewCmAlgoOrderPriceMatchEnum;
+
+    /**
+     * Close-All, used with `STOP_MARKET` or `TAKE_PROFIT_MARKET`.
+     * @type {'true' | 'false'}
+     * @memberof TradeApiNewCmAlgoOrder
+     */
+    readonly closePosition?: NewCmAlgoOrderClosePositionEnum;
+
+    /**
+     * Price protection. Default `false`
+     * @type {'true' | 'false'}
+     * @memberof TradeApiNewCmAlgoOrder
+     */
+    readonly priceProtect?: NewCmAlgoOrderPriceProtectEnum;
+
+    /**
+     * Cannot be sent in Hedge Mode; cannot be sent with `closePosition`=`true`
+     * @type {'true' | 'false'}
+     * @memberof TradeApiNewCmAlgoOrder
+     */
+    readonly reduceOnly?: NewCmAlgoOrderReduceOnlyEnum;
+
+    /**
+     * Used with `TRAILING_STOP_MARKET`, default as latest price
+     * @type {number}
+     * @memberof TradeApiNewCmAlgoOrder
+     */
+    readonly activatePrice?: number;
+
+    /**
+     * Used with `TRAILING_STOP_MARKET`, min 0.1, max 20 (1 = 1%)
+     * @type {number}
+     * @memberof TradeApiNewCmAlgoOrder
+     */
+    readonly callbackRate?: number;
+
+    /**
+     * Unique id among open orders. Auto-generated if not sent
+     * @type {string}
+     * @memberof TradeApiNewCmAlgoOrder
+     */
+    readonly clientAlgoId?: string;
+
+    /**
+     *
+     * @type {'ACK' | 'RESULT'}
+     * @memberof TradeApiNewCmAlgoOrder
+     */
+    readonly newOrderRespType?: NewCmAlgoOrderNewOrderRespTypeEnum;
+
+    /**
+     *
+     * @type {'NONE' | 'EXPIRE_TAKER' | 'EXPIRE_MAKER' | 'EXPIRE_BOTH'}
+     * @memberof TradeApiNewCmAlgoOrder
+     */
+    readonly selfTradePreventionMode?: NewCmAlgoOrderSelfTradePreventionModeEnum;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof TradeApiNewCmAlgoOrder
+     */
+    readonly recvWindow?: number | bigint;
+}
+
+/**
  * Request parameters for newCmConditionalOrder operation in TradeApi.
  * @interface NewCmConditionalOrderRequest
  */
@@ -6248,6 +6974,40 @@ export interface QueryAllCmOrdersRequest {
 }
 
 /**
+ * Request parameters for queryAllCurrentCmOpenAlgoOrders operation in TradeApi.
+ * @interface QueryAllCurrentCmOpenAlgoOrdersRequest
+ */
+export interface QueryAllCurrentCmOpenAlgoOrdersRequest {
+    /**
+     *
+     * @type {string}
+     * @memberof TradeApiQueryAllCurrentCmOpenAlgoOrders
+     */
+    readonly algoType?: string;
+
+    /**
+     *
+     * @type {string}
+     * @memberof TradeApiQueryAllCurrentCmOpenAlgoOrders
+     */
+    readonly symbol?: string;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof TradeApiQueryAllCurrentCmOpenAlgoOrders
+     */
+    readonly algoId?: number | bigint;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof TradeApiQueryAllCurrentCmOpenAlgoOrders
+     */
+    readonly recvWindow?: number | bigint;
+}
+
+/**
  * Request parameters for queryAllCurrentCmOpenConditionalOrders operation in TradeApi.
  * @interface QueryAllCurrentCmOpenConditionalOrdersRequest
  */
@@ -6445,6 +7205,54 @@ export interface QueryAllUmOrdersRequest {
 }
 
 /**
+ * Request parameters for queryCmAlgoOrderHistory operation in TradeApi.
+ * @interface QueryCmAlgoOrderHistoryRequest
+ */
+export interface QueryCmAlgoOrderHistoryRequest {
+    /**
+     *
+     * @type {string}
+     * @memberof TradeApiQueryCmAlgoOrderHistory
+     */
+    readonly symbol: string;
+
+    /**
+     * Only return orders >= this algoId
+     * @type {number | bigint}
+     * @memberof TradeApiQueryCmAlgoOrderHistory
+     */
+    readonly algoId?: number | bigint;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof TradeApiQueryCmAlgoOrderHistory
+     */
+    readonly startTime?: number | bigint;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof TradeApiQueryCmAlgoOrderHistory
+     */
+    readonly endTime?: number | bigint;
+
+    /**
+     * Default 500; max 1000
+     * @type {number | bigint}
+     * @memberof TradeApiQueryCmAlgoOrderHistory
+     */
+    readonly limit?: number | bigint;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof TradeApiQueryCmAlgoOrderHistory
+     */
+    readonly recvWindow?: number | bigint;
+}
+
+/**
  * Request parameters for queryCmConditionalOrderHistory operation in TradeApi.
  * @interface QueryCmConditionalOrderHistoryRequest
  */
@@ -6563,6 +7371,33 @@ export interface QueryCmOrderRequest {
      *
      * @type {number | bigint}
      * @memberof TradeApiQueryCmOrder
+     */
+    readonly recvWindow?: number | bigint;
+}
+
+/**
+ * Request parameters for queryCurrentCmOpenAlgoOrder operation in TradeApi.
+ * @interface QueryCurrentCmOpenAlgoOrderRequest
+ */
+export interface QueryCurrentCmOpenAlgoOrderRequest {
+    /**
+     * Algo order ID
+     * @type {number | bigint}
+     * @memberof TradeApiQueryCurrentCmOpenAlgoOrder
+     */
+    readonly algoId?: number | bigint;
+
+    /**
+     * Client algo order ID
+     * @type {string}
+     * @memberof TradeApiQueryCurrentCmOpenAlgoOrder
+     */
+    readonly clientAlgoId?: string;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof TradeApiQueryCurrentCmOpenAlgoOrder
      */
     readonly recvWindow?: number | bigint;
 }
@@ -7207,6 +8042,39 @@ export class TradeApi implements TradeApiInterface {
     }
 
     /**
+     * Cancel All CM Algo Open Orders
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: TRADE
+     *
+     * @summary Cancel All CM Algo Open Orders (TRADE)
+     * @param {CancelAllCmAlgoOpenOrdersRequest} requestParameters Request parameters.
+     * @returns {Promise<RestApiResponse<CancelAllCmAlgoOpenOrdersResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TradeApi
+     * @see {@link https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin/api/rest-api/trade#cancel-all-cm-algo-open-orders Binance API Documentation}
+     */
+    public async cancelAllCmAlgoOpenOrders(
+        requestParameters: CancelAllCmAlgoOpenOrdersRequest
+    ): Promise<RestApiResponse<CancelAllCmAlgoOpenOrdersResponse>> {
+        const localVarAxiosArgs = await this.localVarAxiosParamCreator.cancelAllCmAlgoOpenOrders(
+            requestParameters?.symbol,
+            requestParameters?.recvWindow
+        );
+        return sendRequest<CancelAllCmAlgoOpenOrdersResponse>(
+            this.configuration,
+            localVarAxiosArgs.endpoint,
+            localVarAxiosArgs.method,
+            localVarAxiosArgs.queryParams,
+            localVarAxiosArgs.bodyParams,
+            localVarAxiosArgs.headerParams,
+            localVarAxiosArgs?.timeUnit,
+            { isSigned: true }
+        );
+    }
+
+    /**
      * Cancel All CM Open Conditional Orders
      *
      * Weight(IP): 1
@@ -7328,6 +8196,43 @@ export class TradeApi implements TradeApiInterface {
             requestParameters?.recvWindow
         );
         return sendRequest<CancelAllUmOpenOrdersResponse>(
+            this.configuration,
+            localVarAxiosArgs.endpoint,
+            localVarAxiosArgs.method,
+            localVarAxiosArgs.queryParams,
+            localVarAxiosArgs.bodyParams,
+            localVarAxiosArgs.headerParams,
+            localVarAxiosArgs?.timeUnit,
+            { isSigned: true }
+        );
+    }
+
+    /**
+     * Cancel an active CM algo order
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: TRADE
+     *
+     * Notes:
+     * - Either `algoId` or `clientAlgoId` must be sent.
+     *
+     * @summary Cancel CM Algo Order (TRADE)
+     * @param {CancelCmAlgoOrderRequest} requestParameters Request parameters.
+     * @returns {Promise<RestApiResponse<CancelCmAlgoOrderResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TradeApi
+     * @see {@link https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin/api/rest-api/trade#cancel-cm-algo-order Binance API Documentation}
+     */
+    public async cancelCmAlgoOrder(
+        requestParameters: CancelCmAlgoOrderRequest = {}
+    ): Promise<RestApiResponse<CancelCmAlgoOrderResponse>> {
+        const localVarAxiosArgs = await this.localVarAxiosParamCreator.cancelCmAlgoOrder(
+            requestParameters?.algoId,
+            requestParameters?.clientAlgoId,
+            requestParameters?.recvWindow
+        );
+        return sendRequest<CancelCmAlgoOrderResponse>(
             this.configuration,
             localVarAxiosArgs.endpoint,
             localVarAxiosArgs.method,
@@ -8060,6 +8965,67 @@ export class TradeApi implements TradeApiInterface {
     }
 
     /**
+     * Place new CM conditional order
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: TRADE
+     *
+     * Notes:
+     * - Algo order with type `STOP`, parameter `timeInForce` can be sent (default `GTC`).
+     * - Algo order with type `TAKE_PROFIT`, parameter `timeInForce` can be sent (default `GTC`).
+     * - Condition orders will be triggered when price reaches the `triggerPrice`.
+     * - `STOP`, `STOP_MARKET`: BUY: latest price >= `triggerPrice`; SELL: latest price <= `triggerPrice`.
+     * - `TAKE_PROFIT`, `TAKE_PROFIT_MARKET`: BUY: latest price <= `triggerPrice`; SELL: latest price >= `triggerPrice`.
+     * - `TRAILING_STOP_MARKET`: BUY: lowest price after order placed <= `activatePrice`, and latest price >= lowest price * (1 + `callbackRate`); SELL: highest price after order placed >= `activatePrice`, and latest price <= highest price * (1 - `callbackRate`).
+     * - `STOP_MARKET`, `TAKE_PROFIT_MARKET` with `closePosition`=`true`: follow the same rules for conditional orders; if triggered, close all current long position (if `SELL`) or current short position (if `BUY`); cannot be used with `quantity` parameter; cannot be used with `reduceOnly` parameter; in Hedge Mode, cannot be used with `BUY` orders in `LONG` position side, and cannot be used with `SELL` orders in `SHORT` position side.
+     * - `selfTradePreventionMode` is only effective when `timeInForce` set to `IOC` or `GTC`.
+     *
+     * @summary New CM Algo Order (TRADE)
+     * @param {NewCmAlgoOrderRequest} requestParameters Request parameters.
+     * @returns {Promise<RestApiResponse<NewCmAlgoOrderResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TradeApi
+     * @see {@link https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin/api/rest-api/trade#new-cm-algo-order Binance API Documentation}
+     */
+    public async newCmAlgoOrder(
+        requestParameters: NewCmAlgoOrderRequest
+    ): Promise<RestApiResponse<NewCmAlgoOrderResponse>> {
+        const localVarAxiosArgs = await this.localVarAxiosParamCreator.newCmAlgoOrder(
+            requestParameters?.algoType,
+            requestParameters?.symbol,
+            requestParameters?.side,
+            requestParameters?.type,
+            requestParameters?.positionSide,
+            requestParameters?.timeInForce,
+            requestParameters?.quantity,
+            requestParameters?.price,
+            requestParameters?.triggerPrice,
+            requestParameters?.workingType,
+            requestParameters?.priceMatch,
+            requestParameters?.closePosition,
+            requestParameters?.priceProtect,
+            requestParameters?.reduceOnly,
+            requestParameters?.activatePrice,
+            requestParameters?.callbackRate,
+            requestParameters?.clientAlgoId,
+            requestParameters?.newOrderRespType,
+            requestParameters?.selfTradePreventionMode,
+            requestParameters?.recvWindow
+        );
+        return sendRequest<NewCmAlgoOrderResponse>(
+            this.configuration,
+            localVarAxiosArgs.endpoint,
+            localVarAxiosArgs.method,
+            localVarAxiosArgs.queryParams,
+            localVarAxiosArgs.bodyParams,
+            localVarAxiosArgs.headerParams,
+            localVarAxiosArgs?.timeUnit,
+            { isSigned: true }
+        );
+    }
+
+    /**
      * New CM Conditional Order
      *
      * Weight(IP): 1
@@ -8424,6 +9390,45 @@ export class TradeApi implements TradeApiInterface {
     }
 
     /**
+     * Get all CM open algo orders on a symbol. If the symbol is not sent, orders for all symbols will be returned.
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: USER_DATA
+     *
+     * Notes:
+     * - Weight: 1 for a single symbol; 40 when the symbol parameter is omitted.
+     *
+     * @summary Query All Current CM Open Algo Orders (USER_DATA)
+     * @param {QueryAllCurrentCmOpenAlgoOrdersRequest} requestParameters Request parameters.
+     * @returns {Promise<RestApiResponse<QueryAllCurrentCmOpenAlgoOrdersResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TradeApi
+     * @see {@link https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin/api/rest-api/trade#query-all-current-cm-open-algo-orders Binance API Documentation}
+     */
+    public async queryAllCurrentCmOpenAlgoOrders(
+        requestParameters: QueryAllCurrentCmOpenAlgoOrdersRequest = {}
+    ): Promise<RestApiResponse<QueryAllCurrentCmOpenAlgoOrdersResponse>> {
+        const localVarAxiosArgs =
+            await this.localVarAxiosParamCreator.queryAllCurrentCmOpenAlgoOrders(
+                requestParameters?.algoType,
+                requestParameters?.symbol,
+                requestParameters?.algoId,
+                requestParameters?.recvWindow
+            );
+        return sendRequest<QueryAllCurrentCmOpenAlgoOrdersResponse>(
+            this.configuration,
+            localVarAxiosArgs.endpoint,
+            localVarAxiosArgs.method,
+            localVarAxiosArgs.queryParams,
+            localVarAxiosArgs.bodyParams,
+            localVarAxiosArgs.headerParams,
+            localVarAxiosArgs?.timeUnit,
+            { isSigned: true }
+        );
+    }
+
+    /**
      * Get all open conditional orders on a symbol. **Careful** when accessing this with no symbol.
      *
      * Weight: - 1 for a single `symbol`
@@ -8657,6 +9662,47 @@ export class TradeApi implements TradeApiInterface {
     }
 
     /**
+     * Get all algo orders: ACTIVE, CANCELED, TRIGGERED or FINISHED.
+     *
+     * Weight(IP): 5
+     *
+     * Security Type: USER_DATA
+     *
+     * Notes:
+     * - If `algoId` is set, it will get orders >= that `algoId`. Otherwise most recent orders are returned.
+     * - The query time period must be less than 7 days (default as the recent 7 days).
+     *
+     * @summary Query CM Algo Order History (USER_DATA)
+     * @param {QueryCmAlgoOrderHistoryRequest} requestParameters Request parameters.
+     * @returns {Promise<RestApiResponse<QueryCmAlgoOrderHistoryResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TradeApi
+     * @see {@link https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin/api/rest-api/trade#query-cm-algo-order-history Binance API Documentation}
+     */
+    public async queryCmAlgoOrderHistory(
+        requestParameters: QueryCmAlgoOrderHistoryRequest
+    ): Promise<RestApiResponse<QueryCmAlgoOrderHistoryResponse>> {
+        const localVarAxiosArgs = await this.localVarAxiosParamCreator.queryCmAlgoOrderHistory(
+            requestParameters?.symbol,
+            requestParameters?.algoId,
+            requestParameters?.startTime,
+            requestParameters?.endTime,
+            requestParameters?.limit,
+            requestParameters?.recvWindow
+        );
+        return sendRequest<QueryCmAlgoOrderHistoryResponse>(
+            this.configuration,
+            localVarAxiosArgs.endpoint,
+            localVarAxiosArgs.method,
+            localVarAxiosArgs.queryParams,
+            localVarAxiosArgs.bodyParams,
+            localVarAxiosArgs.headerParams,
+            localVarAxiosArgs?.timeUnit,
+            { isSigned: true }
+        );
+    }
+
+    /**
      * Query CM Conditional Order History
      *
      * Weight(IP): 1
@@ -8772,6 +9818,43 @@ export class TradeApi implements TradeApiInterface {
             requestParameters?.recvWindow
         );
         return sendRequest<QueryCmOrderResponse>(
+            this.configuration,
+            localVarAxiosArgs.endpoint,
+            localVarAxiosArgs.method,
+            localVarAxiosArgs.queryParams,
+            localVarAxiosArgs.bodyParams,
+            localVarAxiosArgs.headerParams,
+            localVarAxiosArgs?.timeUnit,
+            { isSigned: true }
+        );
+    }
+
+    /**
+     * Check a CM algo order's status. Orders will not be found if: status is CANCELED/EXPIRED with no fills and created 3+ days ago; or created 90+ days ago.
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: USER_DATA
+     *
+     * Notes:
+     * - Either `algoId` or `clientAlgoId` must be sent. `algoId` is self-increment for each specific `symbol`.
+     *
+     * @summary Query Current CM Open Algo Order (USER_DATA)
+     * @param {QueryCurrentCmOpenAlgoOrderRequest} requestParameters Request parameters.
+     * @returns {Promise<RestApiResponse<QueryCurrentCmOpenAlgoOrderResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TradeApi
+     * @see {@link https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin/api/rest-api/trade#query-current-cm-open-algo-order Binance API Documentation}
+     */
+    public async queryCurrentCmOpenAlgoOrder(
+        requestParameters: QueryCurrentCmOpenAlgoOrderRequest = {}
+    ): Promise<RestApiResponse<QueryCurrentCmOpenAlgoOrderResponse>> {
+        const localVarAxiosArgs = await this.localVarAxiosParamCreator.queryCurrentCmOpenAlgoOrder(
+            requestParameters?.algoId,
+            requestParameters?.clientAlgoId,
+            requestParameters?.recvWindow
+        );
+        return sendRequest<QueryCurrentCmOpenAlgoOrderResponse>(
             this.configuration,
             localVarAxiosArgs.endpoint,
             localVarAxiosArgs.method,
@@ -9535,6 +10618,79 @@ export enum ModifyUmOrderPriceMatchEnum {
     QUEUE_5 = 'QUEUE_5',
     QUEUE_10 = 'QUEUE_10',
     QUEUE_20 = 'QUEUE_20',
+}
+
+export enum NewCmAlgoOrderAlgoTypeEnum {
+    CONDITIONAL = 'CONDITIONAL',
+}
+
+export enum NewCmAlgoOrderSideEnum {
+    BUY = 'BUY',
+    SELL = 'SELL',
+}
+
+export enum NewCmAlgoOrderTypeEnum {
+    STOP = 'STOP',
+    TAKE_PROFIT = 'TAKE_PROFIT',
+    STOP_MARKET = 'STOP_MARKET',
+    TAKE_PROFIT_MARKET = 'TAKE_PROFIT_MARKET',
+    TRAILING_STOP_MARKET = 'TRAILING_STOP_MARKET',
+}
+
+export enum NewCmAlgoOrderPositionSideEnum {
+    BOTH = 'BOTH',
+    LONG = 'LONG',
+    SHORT = 'SHORT',
+}
+
+export enum NewCmAlgoOrderTimeInForceEnum {
+    IOC = 'IOC',
+    GTC = 'GTC',
+    FOK = 'FOK',
+    GTX = 'GTX',
+}
+
+export enum NewCmAlgoOrderWorkingTypeEnum {
+    MARK_PRICE = 'MARK_PRICE',
+    CONTRACT_PRICE = 'CONTRACT_PRICE',
+}
+
+export enum NewCmAlgoOrderPriceMatchEnum {
+    OPPONENT = 'OPPONENT',
+    OPPONENT_5 = 'OPPONENT_5',
+    OPPONENT_10 = 'OPPONENT_10',
+    OPPONENT_20 = 'OPPONENT_20',
+    QUEUE = 'QUEUE',
+    QUEUE_5 = 'QUEUE_5',
+    QUEUE_10 = 'QUEUE_10',
+    QUEUE_20 = 'QUEUE_20',
+}
+
+export enum NewCmAlgoOrderClosePositionEnum {
+    TRUE = 'true',
+    FALSE = 'false',
+}
+
+export enum NewCmAlgoOrderPriceProtectEnum {
+    TRUE = 'true',
+    FALSE = 'false',
+}
+
+export enum NewCmAlgoOrderReduceOnlyEnum {
+    TRUE = 'true',
+    FALSE = 'false',
+}
+
+export enum NewCmAlgoOrderNewOrderRespTypeEnum {
+    ACK = 'ACK',
+    RESULT = 'RESULT',
+}
+
+export enum NewCmAlgoOrderSelfTradePreventionModeEnum {
+    NONE = 'NONE',
+    EXPIRE_TAKER = 'EXPIRE_TAKER',
+    EXPIRE_MAKER = 'EXPIRE_MAKER',
+    EXPIRE_BOTH = 'EXPIRE_BOTH',
 }
 
 export enum NewCmConditionalOrderSideEnum {

@@ -25,6 +25,18 @@ import {
     ModifyCmOrderPriceMatchEnum,
     ModifyUmOrderSideEnum,
     ModifyUmOrderPriceMatchEnum,
+    NewCmAlgoOrderAlgoTypeEnum,
+    NewCmAlgoOrderSideEnum,
+    NewCmAlgoOrderTypeEnum,
+    NewCmAlgoOrderPositionSideEnum,
+    NewCmAlgoOrderTimeInForceEnum,
+    NewCmAlgoOrderWorkingTypeEnum,
+    NewCmAlgoOrderPriceMatchEnum,
+    NewCmAlgoOrderClosePositionEnum,
+    NewCmAlgoOrderPriceProtectEnum,
+    NewCmAlgoOrderReduceOnlyEnum,
+    NewCmAlgoOrderNewOrderRespTypeEnum,
+    NewCmAlgoOrderSelfTradePreventionModeEnum,
     NewCmConditionalOrderSideEnum,
     NewCmConditionalOrderStrategyTypeEnum,
     NewCmConditionalOrderPositionSideEnum,
@@ -69,10 +81,12 @@ import {
     ToggleBnbBurnOnUmFuturesTradeFeeBurnEnum,
 } from '../../../src/rest-api';
 import {
+    CancelAllCmAlgoOpenOrdersRequest,
     CancelAllCmOpenConditionalOrdersRequest,
     CancelAllCmOpenOrdersRequest,
     CancelAllUmAlgoOpenOrdersRequest,
     CancelAllUmOpenOrdersRequest,
+    CancelCmAlgoOrderRequest,
     CancelCmConditionalOrderRequest,
     CancelCmOrderRequest,
     CancelMarginAccountAllOpenOrdersOnASymbolRequest,
@@ -91,6 +105,7 @@ import {
     MarginAccountTradeListRequest,
     ModifyCmOrderRequest,
     ModifyUmOrderRequest,
+    NewCmAlgoOrderRequest,
     NewCmConditionalOrderRequest,
     NewCmOrderRequest,
     NewMarginOrderRequest,
@@ -98,15 +113,18 @@ import {
     NewUmOrderRequest,
     QueryAllCmConditionalOrdersRequest,
     QueryAllCmOrdersRequest,
+    QueryAllCurrentCmOpenAlgoOrdersRequest,
     QueryAllCurrentCmOpenConditionalOrdersRequest,
     QueryAllCurrentCmOpenOrdersRequest,
     QueryAllCurrentUmOpenAlgoOrdersRequest,
     QueryAllCurrentUmOpenOrdersRequest,
     QueryAllMarginAccountOrdersRequest,
     QueryAllUmOrdersRequest,
+    QueryCmAlgoOrderHistoryRequest,
     QueryCmConditionalOrderHistoryRequest,
     QueryCmModifyOrderHistoryRequest,
     QueryCmOrderRequest,
+    QueryCurrentCmOpenAlgoOrderRequest,
     QueryCurrentCmOpenConditionalOrderRequest,
     QueryCurrentCmOpenOrderRequest,
     QueryCurrentMarginOpenOrderRequest,
@@ -127,10 +145,12 @@ import {
     UmPositionAdlQuantileEstimationRequest,
 } from '../../../src/rest-api';
 import type {
+    CancelAllCmAlgoOpenOrdersResponse,
     CancelAllCmOpenConditionalOrdersResponse,
     CancelAllCmOpenOrdersResponse,
     CancelAllUmAlgoOpenOrdersResponse,
     CancelAllUmOpenOrdersResponse,
+    CancelCmAlgoOrderResponse,
     CancelCmConditionalOrderResponse,
     CancelCmOrderResponse,
     CancelMarginAccountAllOpenOrdersOnASymbolResponse,
@@ -149,6 +169,7 @@ import type {
     MarginAccountTradeListResponse,
     ModifyCmOrderResponse,
     ModifyUmOrderResponse,
+    NewCmAlgoOrderResponse,
     NewCmConditionalOrderResponse,
     NewCmOrderResponse,
     NewMarginOrderResponse,
@@ -156,15 +177,18 @@ import type {
     NewUmOrderResponse,
     QueryAllCmConditionalOrdersResponse,
     QueryAllCmOrdersResponse,
+    QueryAllCurrentCmOpenAlgoOrdersResponse,
     QueryAllCurrentCmOpenConditionalOrdersResponse,
     QueryAllCurrentCmOpenOrdersResponse,
     QueryAllCurrentUmOpenAlgoOrdersResponse,
     QueryAllCurrentUmOpenOrdersResponse,
     QueryAllMarginAccountOrdersResponse,
     QueryAllUmOrdersResponse,
+    QueryCmAlgoOrderHistoryResponse,
     QueryCmConditionalOrderHistoryResponse,
     QueryCmModifyOrderHistoryResponse,
     QueryCmOrderResponse,
+    QueryCurrentCmOpenAlgoOrderResponse,
     QueryCurrentCmOpenConditionalOrderResponse,
     QueryCurrentCmOpenOrderResponse,
     QueryCurrentMarginOpenOrderResponse,
@@ -197,6 +221,88 @@ describe('TradeApi', () => {
             basePath: '',
         });
         client = new TradeApi(config);
+    });
+
+    describe('cancelAllCmAlgoOpenOrders()', () => {
+        it('should execute cancelAllCmAlgoOpenOrders() successfully with required parameters only', async () => {
+            const params: CancelAllCmAlgoOpenOrdersRequest = {
+                symbol: 'BTCUSD_PERP',
+            };
+
+            mockResponse = JSONParse(
+                JSONStringify({ code: 200, msg: 'The operation of cancel all open order is done.' })
+            );
+
+            const spy = jest.spyOn(client, 'cancelAllCmAlgoOpenOrders').mockReturnValue(
+                Promise.resolve({
+                    data: () => Promise.resolve(mockResponse),
+                    status: 200,
+                    headers: {},
+                    rateLimits: [],
+                } as RestApiResponse<CancelAllCmAlgoOpenOrdersResponse>)
+            );
+            const response = await client.cancelAllCmAlgoOpenOrders(params);
+            expect(response).toBeDefined();
+            await expect(response.data()).resolves.toBe(mockResponse);
+            spy.mockRestore();
+        });
+
+        it('should execute cancelAllCmAlgoOpenOrders() successfully with optional parameters', async () => {
+            const params: CancelAllCmAlgoOpenOrdersRequest = {
+                symbol: 'BTCUSD_PERP',
+                recvWindow: 5000,
+            };
+
+            mockResponse = JSONParse(
+                JSONStringify({ code: 200, msg: 'The operation of cancel all open order is done.' })
+            );
+
+            const spy = jest.spyOn(client, 'cancelAllCmAlgoOpenOrders').mockReturnValue(
+                Promise.resolve({
+                    data: () => Promise.resolve(mockResponse),
+                    status: 200,
+                    headers: {},
+                    rateLimits: [],
+                } as RestApiResponse<CancelAllCmAlgoOpenOrdersResponse>)
+            );
+            const response = await client.cancelAllCmAlgoOpenOrders(params);
+            expect(response).toBeDefined();
+            await expect(response.data()).resolves.toBe(mockResponse);
+            spy.mockRestore();
+        });
+
+        it('should throw RequiredError when symbol is missing', async () => {
+            const _params: CancelAllCmAlgoOpenOrdersRequest = {
+                symbol: 'BTCUSD_PERP',
+            };
+            const params = Object.assign({ ..._params });
+            delete params?.symbol;
+
+            await expect(client.cancelAllCmAlgoOpenOrders(params)).rejects.toThrow(
+                'Required parameter symbol was null or undefined when calling cancelAllCmAlgoOpenOrders.'
+            );
+        });
+
+        it('should throw an error when server is returning an error', async () => {
+            const params: CancelAllCmAlgoOpenOrdersRequest = {
+                symbol: 'BTCUSD_PERP',
+            };
+
+            const errorResponse = {
+                code: -1111,
+                msg: 'Server Error',
+            };
+
+            const mockError = new Error('ResponseError') as Error & {
+                response?: { status: number; data: unknown };
+            };
+            mockError.response = { status: 400, data: errorResponse };
+            const spy = jest
+                .spyOn(client, 'cancelAllCmAlgoOpenOrders')
+                .mockRejectedValueOnce(mockError);
+            await expect(client.cancelAllCmAlgoOpenOrders(params)).rejects.toThrow('ResponseError');
+            spy.mockRestore();
+        });
     });
 
     describe('cancelAllCmOpenConditionalOrders()', () => {
@@ -531,6 +637,63 @@ describe('TradeApi', () => {
                 .spyOn(client, 'cancelAllUmOpenOrders')
                 .mockRejectedValueOnce(mockError);
             await expect(client.cancelAllUmOpenOrders(params)).rejects.toThrow('ResponseError');
+            spy.mockRestore();
+        });
+    });
+
+    describe('cancelCmAlgoOrder()', () => {
+        it('should execute cancelCmAlgoOrder() successfully with required parameters only', async () => {
+            mockResponse = JSONParse(JSONStringify({ complete: true }));
+
+            const spy = jest.spyOn(client, 'cancelCmAlgoOrder').mockReturnValue(
+                Promise.resolve({
+                    data: () => Promise.resolve(mockResponse),
+                    status: 200,
+                    headers: {},
+                    rateLimits: [],
+                } as RestApiResponse<CancelCmAlgoOrderResponse>)
+            );
+            const response = await client.cancelCmAlgoOrder();
+            expect(response).toBeDefined();
+            await expect(response.data()).resolves.toBe(mockResponse);
+            spy.mockRestore();
+        });
+
+        it('should execute cancelCmAlgoOrder() successfully with optional parameters', async () => {
+            const params: CancelCmAlgoOrderRequest = {
+                algoId: 2146760,
+                clientAlgoId: '6B2I9XVcJpCjqPAJ4YoFX7',
+                recvWindow: 5000,
+            };
+
+            mockResponse = JSONParse(JSONStringify({ complete: true }));
+
+            const spy = jest.spyOn(client, 'cancelCmAlgoOrder').mockReturnValue(
+                Promise.resolve({
+                    data: () => Promise.resolve(mockResponse),
+                    status: 200,
+                    headers: {},
+                    rateLimits: [],
+                } as RestApiResponse<CancelCmAlgoOrderResponse>)
+            );
+            const response = await client.cancelCmAlgoOrder(params);
+            expect(response).toBeDefined();
+            await expect(response.data()).resolves.toBe(mockResponse);
+            spy.mockRestore();
+        });
+
+        it('should throw an error when server is returning an error', async () => {
+            const errorResponse = {
+                code: -1111,
+                msg: 'Server Error',
+            };
+
+            const mockError = new Error('ResponseError') as Error & {
+                response?: { status: number; data: unknown };
+            };
+            mockError.response = { status: 400, data: errorResponse };
+            const spy = jest.spyOn(client, 'cancelCmAlgoOrder').mockRejectedValueOnce(mockError);
+            await expect(client.cancelCmAlgoOrder()).rejects.toThrow('ResponseError');
             spy.mockRestore();
         });
     });
@@ -2659,6 +2822,208 @@ describe('TradeApi', () => {
         });
     });
 
+    describe('newCmAlgoOrder()', () => {
+        it('should execute newCmAlgoOrder() successfully with required parameters only', async () => {
+            const params: NewCmAlgoOrderRequest = {
+                algoType: NewCmAlgoOrderAlgoTypeEnum.CONDITIONAL,
+                symbol: 'BTCUSD_PERP',
+                side: NewCmAlgoOrderSideEnum.BUY,
+                type: NewCmAlgoOrderTypeEnum.STOP,
+            };
+
+            mockResponse = JSONParse(
+                JSONStringify({
+                    algoId: 2146760,
+                    clientAlgoId: '6B2I9XVcJpCjqPAJ4YoFX7',
+                    algoType: 'CONDITIONAL',
+                    orderType: 'TAKE_PROFIT',
+                    symbol: 'BTCUSD_PERP',
+                    side: 'SELL',
+                    positionSide: 'BOTH',
+                    timeInForce: 'GTC',
+                    quantity: '1',
+                    algoStatus: 'NEW',
+                    triggerPrice: '750.000',
+                    price: '750.000',
+                    selfTradePreventionMode: 'EXPIRE_MAKER',
+                    workingType: 'CONTRACT_PRICE',
+                    priceMatch: 'NONE',
+                    closePosition: false,
+                    priceProtect: false,
+                    reduceOnly: false,
+                    activatePrice: '',
+                    callbackRate: '',
+                    createTime: 1750485492076,
+                    updateTime: 1750485492076,
+                    triggerTime: 0,
+                    goodTillDate: 0,
+                })
+            );
+
+            const spy = jest.spyOn(client, 'newCmAlgoOrder').mockReturnValue(
+                Promise.resolve({
+                    data: () => Promise.resolve(mockResponse),
+                    status: 200,
+                    headers: {},
+                    rateLimits: [],
+                } as RestApiResponse<NewCmAlgoOrderResponse>)
+            );
+            const response = await client.newCmAlgoOrder(params);
+            expect(response).toBeDefined();
+            await expect(response.data()).resolves.toBe(mockResponse);
+            spy.mockRestore();
+        });
+
+        it('should execute newCmAlgoOrder() successfully with optional parameters', async () => {
+            const params: NewCmAlgoOrderRequest = {
+                algoType: NewCmAlgoOrderAlgoTypeEnum.CONDITIONAL,
+                symbol: 'BTCUSD_PERP',
+                side: NewCmAlgoOrderSideEnum.BUY,
+                type: NewCmAlgoOrderTypeEnum.STOP,
+                positionSide: NewCmAlgoOrderPositionSideEnum.BOTH,
+                timeInForce: NewCmAlgoOrderTimeInForceEnum.IOC,
+                quantity: 1,
+                price: 750.0,
+                triggerPrice: 750.0,
+                workingType: NewCmAlgoOrderWorkingTypeEnum.MARK_PRICE,
+                priceMatch: NewCmAlgoOrderPriceMatchEnum.OPPONENT,
+                closePosition: NewCmAlgoOrderClosePositionEnum.TRUE,
+                priceProtect: NewCmAlgoOrderPriceProtectEnum.TRUE,
+                reduceOnly: NewCmAlgoOrderReduceOnlyEnum.TRUE,
+                activatePrice: 700,
+                callbackRate: 1,
+                clientAlgoId: '6B2I9XVcJpCjqPAJ4YoFX7',
+                newOrderRespType: NewCmAlgoOrderNewOrderRespTypeEnum.ACK,
+                selfTradePreventionMode: NewCmAlgoOrderSelfTradePreventionModeEnum.NONE,
+                recvWindow: 5000,
+            };
+
+            mockResponse = JSONParse(
+                JSONStringify({
+                    algoId: 2146760,
+                    clientAlgoId: '6B2I9XVcJpCjqPAJ4YoFX7',
+                    algoType: 'CONDITIONAL',
+                    orderType: 'TAKE_PROFIT',
+                    symbol: 'BTCUSD_PERP',
+                    side: 'SELL',
+                    positionSide: 'BOTH',
+                    timeInForce: 'GTC',
+                    quantity: '1',
+                    algoStatus: 'NEW',
+                    triggerPrice: '750.000',
+                    price: '750.000',
+                    selfTradePreventionMode: 'EXPIRE_MAKER',
+                    workingType: 'CONTRACT_PRICE',
+                    priceMatch: 'NONE',
+                    closePosition: false,
+                    priceProtect: false,
+                    reduceOnly: false,
+                    activatePrice: '',
+                    callbackRate: '',
+                    createTime: 1750485492076,
+                    updateTime: 1750485492076,
+                    triggerTime: 0,
+                    goodTillDate: 0,
+                })
+            );
+
+            const spy = jest.spyOn(client, 'newCmAlgoOrder').mockReturnValue(
+                Promise.resolve({
+                    data: () => Promise.resolve(mockResponse),
+                    status: 200,
+                    headers: {},
+                    rateLimits: [],
+                } as RestApiResponse<NewCmAlgoOrderResponse>)
+            );
+            const response = await client.newCmAlgoOrder(params);
+            expect(response).toBeDefined();
+            await expect(response.data()).resolves.toBe(mockResponse);
+            spy.mockRestore();
+        });
+
+        it('should throw RequiredError when algoType is missing', async () => {
+            const _params: NewCmAlgoOrderRequest = {
+                algoType: NewCmAlgoOrderAlgoTypeEnum.CONDITIONAL,
+                symbol: 'BTCUSD_PERP',
+                side: NewCmAlgoOrderSideEnum.BUY,
+                type: NewCmAlgoOrderTypeEnum.STOP,
+            };
+            const params = Object.assign({ ..._params });
+            delete params?.algoType;
+
+            await expect(client.newCmAlgoOrder(params)).rejects.toThrow(
+                'Required parameter algoType was null or undefined when calling newCmAlgoOrder.'
+            );
+        });
+
+        it('should throw RequiredError when symbol is missing', async () => {
+            const _params: NewCmAlgoOrderRequest = {
+                algoType: NewCmAlgoOrderAlgoTypeEnum.CONDITIONAL,
+                symbol: 'BTCUSD_PERP',
+                side: NewCmAlgoOrderSideEnum.BUY,
+                type: NewCmAlgoOrderTypeEnum.STOP,
+            };
+            const params = Object.assign({ ..._params });
+            delete params?.symbol;
+
+            await expect(client.newCmAlgoOrder(params)).rejects.toThrow(
+                'Required parameter symbol was null or undefined when calling newCmAlgoOrder.'
+            );
+        });
+
+        it('should throw RequiredError when side is missing', async () => {
+            const _params: NewCmAlgoOrderRequest = {
+                algoType: NewCmAlgoOrderAlgoTypeEnum.CONDITIONAL,
+                symbol: 'BTCUSD_PERP',
+                side: NewCmAlgoOrderSideEnum.BUY,
+                type: NewCmAlgoOrderTypeEnum.STOP,
+            };
+            const params = Object.assign({ ..._params });
+            delete params?.side;
+
+            await expect(client.newCmAlgoOrder(params)).rejects.toThrow(
+                'Required parameter side was null or undefined when calling newCmAlgoOrder.'
+            );
+        });
+
+        it('should throw RequiredError when type is missing', async () => {
+            const _params: NewCmAlgoOrderRequest = {
+                algoType: NewCmAlgoOrderAlgoTypeEnum.CONDITIONAL,
+                symbol: 'BTCUSD_PERP',
+                side: NewCmAlgoOrderSideEnum.BUY,
+                type: NewCmAlgoOrderTypeEnum.STOP,
+            };
+            const params = Object.assign({ ..._params });
+            delete params?.type;
+
+            await expect(client.newCmAlgoOrder(params)).rejects.toThrow(
+                'Required parameter type was null or undefined when calling newCmAlgoOrder.'
+            );
+        });
+
+        it('should throw an error when server is returning an error', async () => {
+            const params: NewCmAlgoOrderRequest = {
+                algoType: NewCmAlgoOrderAlgoTypeEnum.CONDITIONAL,
+                symbol: 'BTCUSD_PERP',
+                side: NewCmAlgoOrderSideEnum.BUY,
+                type: NewCmAlgoOrderTypeEnum.STOP,
+            };
+
+            const errorResponse = {
+                code: -1111,
+                msg: 'Server Error',
+            };
+
+            const mockError = new Error('ResponseError') as Error & {
+                response?: { status: number; data: unknown };
+            };
+            mockError.response = { status: 400, data: errorResponse };
+            const spy = jest.spyOn(client, 'newCmAlgoOrder').mockRejectedValueOnce(mockError);
+            await expect(client.newCmAlgoOrder(params)).rejects.toThrow('ResponseError');
+            spy.mockRestore();
+        });
+    });
+
     describe('newCmConditionalOrder()', () => {
         it('should execute newCmConditionalOrder() successfully with required parameters only', async () => {
             const params: NewCmConditionalOrderRequest = {
@@ -3741,6 +4106,120 @@ describe('TradeApi', () => {
         });
     });
 
+    describe('queryAllCurrentCmOpenAlgoOrders()', () => {
+        it('should execute queryAllCurrentCmOpenAlgoOrders() successfully with required parameters only', async () => {
+            mockResponse = JSONParse(
+                JSONStringify([
+                    {
+                        algoId: 2146760,
+                        clientAlgoId: '6B2I9XVcJpCjqPAJ4YoFX7',
+                        algoType: 'CONDITIONAL',
+                        orderType: 'TAKE_PROFIT',
+                        symbol: 'BTCUSD_PERP',
+                        side: 'SELL',
+                        positionSide: 'BOTH',
+                        timeInForce: 'GTC',
+                        quantity: '1',
+                        algoStatus: 'NEW',
+                        triggerPrice: '750.000',
+                        price: '750.000',
+                        selfTradePreventionMode: 'EXPIRE_MAKER',
+                        workingType: 'CONTRACT_PRICE',
+                        priceMatch: 'NONE',
+                        closePosition: false,
+                        priceProtect: false,
+                        reduceOnly: false,
+                        createTime: 1750485492076,
+                        updateTime: 1750485492076,
+                        triggerTime: 0,
+                        goodTillDate: 0,
+                    },
+                ])
+            );
+
+            const spy = jest.spyOn(client, 'queryAllCurrentCmOpenAlgoOrders').mockReturnValue(
+                Promise.resolve({
+                    data: () => Promise.resolve(mockResponse),
+                    status: 200,
+                    headers: {},
+                    rateLimits: [],
+                } as RestApiResponse<QueryAllCurrentCmOpenAlgoOrdersResponse>)
+            );
+            const response = await client.queryAllCurrentCmOpenAlgoOrders();
+            expect(response).toBeDefined();
+            await expect(response.data()).resolves.toBe(mockResponse);
+            spy.mockRestore();
+        });
+
+        it('should execute queryAllCurrentCmOpenAlgoOrders() successfully with optional parameters', async () => {
+            const params: QueryAllCurrentCmOpenAlgoOrdersRequest = {
+                algoType: 'CONDITIONAL',
+                symbol: 'BTCUSD_PERP',
+                algoId: 2146760,
+                recvWindow: 5000,
+            };
+
+            mockResponse = JSONParse(
+                JSONStringify([
+                    {
+                        algoId: 2146760,
+                        clientAlgoId: '6B2I9XVcJpCjqPAJ4YoFX7',
+                        algoType: 'CONDITIONAL',
+                        orderType: 'TAKE_PROFIT',
+                        symbol: 'BTCUSD_PERP',
+                        side: 'SELL',
+                        positionSide: 'BOTH',
+                        timeInForce: 'GTC',
+                        quantity: '1',
+                        algoStatus: 'NEW',
+                        triggerPrice: '750.000',
+                        price: '750.000',
+                        selfTradePreventionMode: 'EXPIRE_MAKER',
+                        workingType: 'CONTRACT_PRICE',
+                        priceMatch: 'NONE',
+                        closePosition: false,
+                        priceProtect: false,
+                        reduceOnly: false,
+                        createTime: 1750485492076,
+                        updateTime: 1750485492076,
+                        triggerTime: 0,
+                        goodTillDate: 0,
+                    },
+                ])
+            );
+
+            const spy = jest.spyOn(client, 'queryAllCurrentCmOpenAlgoOrders').mockReturnValue(
+                Promise.resolve({
+                    data: () => Promise.resolve(mockResponse),
+                    status: 200,
+                    headers: {},
+                    rateLimits: [],
+                } as RestApiResponse<QueryAllCurrentCmOpenAlgoOrdersResponse>)
+            );
+            const response = await client.queryAllCurrentCmOpenAlgoOrders(params);
+            expect(response).toBeDefined();
+            await expect(response.data()).resolves.toBe(mockResponse);
+            spy.mockRestore();
+        });
+
+        it('should throw an error when server is returning an error', async () => {
+            const errorResponse = {
+                code: -1111,
+                msg: 'Server Error',
+            };
+
+            const mockError = new Error('ResponseError') as Error & {
+                response?: { status: number; data: unknown };
+            };
+            mockError.response = { status: 400, data: errorResponse };
+            const spy = jest
+                .spyOn(client, 'queryAllCurrentCmOpenAlgoOrders')
+                .mockRejectedValueOnce(mockError);
+            await expect(client.queryAllCurrentCmOpenAlgoOrders()).rejects.toThrow('ResponseError');
+            spy.mockRestore();
+        });
+    });
+
     describe('queryAllCurrentCmOpenConditionalOrders()', () => {
         it('should execute queryAllCurrentCmOpenConditionalOrders() successfully with required parameters only', async () => {
             mockResponse = JSONParse(
@@ -4438,6 +4917,146 @@ describe('TradeApi', () => {
         });
     });
 
+    describe('queryCmAlgoOrderHistory()', () => {
+        it('should execute queryCmAlgoOrderHistory() successfully with required parameters only', async () => {
+            const params: QueryCmAlgoOrderHistoryRequest = {
+                symbol: 'BTCUSD_PERP',
+            };
+
+            mockResponse = JSONParse(
+                JSONStringify([
+                    {
+                        algoId: 2146760,
+                        clientAlgoId: '6B2I9XVcJpCjqPAJ4YoFX7',
+                        algoType: 'CONDITIONAL',
+                        orderType: 'TAKE_PROFIT',
+                        symbol: 'BTCUSD_PERP',
+                        side: 'SELL',
+                        positionSide: 'BOTH',
+                        timeInForce: 'GTC',
+                        quantity: '1',
+                        algoStatus: 'CANCELED',
+                        actualOrderId: '',
+                        actualPrice: '0.00000',
+                        triggerPrice: '750.000',
+                        price: '750.000',
+                        selfTradePreventionMode: 'EXPIRE_MAKER',
+                        workingType: 'CONTRACT_PRICE',
+                        priceMatch: 'NONE',
+                        closePosition: false,
+                        priceProtect: false,
+                        reduceOnly: false,
+                        createTime: 1750485492076,
+                        updateTime: 1750514545091,
+                        triggerTime: 0,
+                        goodTillDate: 0,
+                    },
+                ])
+            );
+
+            const spy = jest.spyOn(client, 'queryCmAlgoOrderHistory').mockReturnValue(
+                Promise.resolve({
+                    data: () => Promise.resolve(mockResponse),
+                    status: 200,
+                    headers: {},
+                    rateLimits: [],
+                } as RestApiResponse<QueryCmAlgoOrderHistoryResponse>)
+            );
+            const response = await client.queryCmAlgoOrderHistory(params);
+            expect(response).toBeDefined();
+            await expect(response.data()).resolves.toBe(mockResponse);
+            spy.mockRestore();
+        });
+
+        it('should execute queryCmAlgoOrderHistory() successfully with optional parameters', async () => {
+            const params: QueryCmAlgoOrderHistoryRequest = {
+                symbol: 'BTCUSD_PERP',
+                algoId: 2146760,
+                startTime: 1770130294138,
+                endTime: 1770736694138,
+                limit: 500,
+                recvWindow: 5000,
+            };
+
+            mockResponse = JSONParse(
+                JSONStringify([
+                    {
+                        algoId: 2146760,
+                        clientAlgoId: '6B2I9XVcJpCjqPAJ4YoFX7',
+                        algoType: 'CONDITIONAL',
+                        orderType: 'TAKE_PROFIT',
+                        symbol: 'BTCUSD_PERP',
+                        side: 'SELL',
+                        positionSide: 'BOTH',
+                        timeInForce: 'GTC',
+                        quantity: '1',
+                        algoStatus: 'CANCELED',
+                        actualOrderId: '',
+                        actualPrice: '0.00000',
+                        triggerPrice: '750.000',
+                        price: '750.000',
+                        selfTradePreventionMode: 'EXPIRE_MAKER',
+                        workingType: 'CONTRACT_PRICE',
+                        priceMatch: 'NONE',
+                        closePosition: false,
+                        priceProtect: false,
+                        reduceOnly: false,
+                        createTime: 1750485492076,
+                        updateTime: 1750514545091,
+                        triggerTime: 0,
+                        goodTillDate: 0,
+                    },
+                ])
+            );
+
+            const spy = jest.spyOn(client, 'queryCmAlgoOrderHistory').mockReturnValue(
+                Promise.resolve({
+                    data: () => Promise.resolve(mockResponse),
+                    status: 200,
+                    headers: {},
+                    rateLimits: [],
+                } as RestApiResponse<QueryCmAlgoOrderHistoryResponse>)
+            );
+            const response = await client.queryCmAlgoOrderHistory(params);
+            expect(response).toBeDefined();
+            await expect(response.data()).resolves.toBe(mockResponse);
+            spy.mockRestore();
+        });
+
+        it('should throw RequiredError when symbol is missing', async () => {
+            const _params: QueryCmAlgoOrderHistoryRequest = {
+                symbol: 'BTCUSD_PERP',
+            };
+            const params = Object.assign({ ..._params });
+            delete params?.symbol;
+
+            await expect(client.queryCmAlgoOrderHistory(params)).rejects.toThrow(
+                'Required parameter symbol was null or undefined when calling queryCmAlgoOrderHistory.'
+            );
+        });
+
+        it('should throw an error when server is returning an error', async () => {
+            const params: QueryCmAlgoOrderHistoryRequest = {
+                symbol: 'BTCUSD_PERP',
+            };
+
+            const errorResponse = {
+                code: -1111,
+                msg: 'Server Error',
+            };
+
+            const mockError = new Error('ResponseError') as Error & {
+                response?: { status: number; data: unknown };
+            };
+            mockError.response = { status: 400, data: errorResponse };
+            const spy = jest
+                .spyOn(client, 'queryCmAlgoOrderHistory')
+                .mockRejectedValueOnce(mockError);
+            await expect(client.queryCmAlgoOrderHistory(params)).rejects.toThrow('ResponseError');
+            spy.mockRestore();
+        });
+    });
+
     describe('queryCmConditionalOrderHistory()', () => {
         it('should execute queryCmConditionalOrderHistory() successfully with required parameters only', async () => {
             const params: QueryCmConditionalOrderHistoryRequest = {
@@ -4805,6 +5424,119 @@ describe('TradeApi', () => {
             mockError.response = { status: 400, data: errorResponse };
             const spy = jest.spyOn(client, 'queryCmOrder').mockRejectedValueOnce(mockError);
             await expect(client.queryCmOrder(params)).rejects.toThrow('ResponseError');
+            spy.mockRestore();
+        });
+    });
+
+    describe('queryCurrentCmOpenAlgoOrder()', () => {
+        it('should execute queryCurrentCmOpenAlgoOrder() successfully with required parameters only', async () => {
+            mockResponse = JSONParse(
+                JSONStringify({
+                    algoId: 2146760,
+                    clientAlgoId: '6B2I9XVcJpCjqPAJ4YoFX7',
+                    algoType: 'CONDITIONAL',
+                    orderType: 'TAKE_PROFIT',
+                    symbol: 'BTCUSD_PERP',
+                    side: 'SELL',
+                    positionSide: 'BOTH',
+                    timeInForce: 'GTC',
+                    quantity: '1',
+                    algoStatus: 'CANCELED',
+                    actualOrderId: '',
+                    actualPrice: '0.00000',
+                    triggerPrice: '750.000',
+                    price: '750.000',
+                    selfTradePreventionMode: 'EXPIRE_MAKER',
+                    workingType: 'CONTRACT_PRICE',
+                    priceMatch: 'NONE',
+                    closePosition: false,
+                    priceProtect: false,
+                    reduceOnly: false,
+                    createTime: 1750485492076,
+                    updateTime: 1750514545091,
+                    triggerTime: 0,
+                    goodTillDate: 0,
+                })
+            );
+
+            const spy = jest.spyOn(client, 'queryCurrentCmOpenAlgoOrder').mockReturnValue(
+                Promise.resolve({
+                    data: () => Promise.resolve(mockResponse),
+                    status: 200,
+                    headers: {},
+                    rateLimits: [],
+                } as RestApiResponse<QueryCurrentCmOpenAlgoOrderResponse>)
+            );
+            const response = await client.queryCurrentCmOpenAlgoOrder();
+            expect(response).toBeDefined();
+            await expect(response.data()).resolves.toBe(mockResponse);
+            spy.mockRestore();
+        });
+
+        it('should execute queryCurrentCmOpenAlgoOrder() successfully with optional parameters', async () => {
+            const params: QueryCurrentCmOpenAlgoOrderRequest = {
+                algoId: 2146760,
+                clientAlgoId: '6B2I9XVcJpCjqPAJ4YoFX7',
+                recvWindow: 5000,
+            };
+
+            mockResponse = JSONParse(
+                JSONStringify({
+                    algoId: 2146760,
+                    clientAlgoId: '6B2I9XVcJpCjqPAJ4YoFX7',
+                    algoType: 'CONDITIONAL',
+                    orderType: 'TAKE_PROFIT',
+                    symbol: 'BTCUSD_PERP',
+                    side: 'SELL',
+                    positionSide: 'BOTH',
+                    timeInForce: 'GTC',
+                    quantity: '1',
+                    algoStatus: 'CANCELED',
+                    actualOrderId: '',
+                    actualPrice: '0.00000',
+                    triggerPrice: '750.000',
+                    price: '750.000',
+                    selfTradePreventionMode: 'EXPIRE_MAKER',
+                    workingType: 'CONTRACT_PRICE',
+                    priceMatch: 'NONE',
+                    closePosition: false,
+                    priceProtect: false,
+                    reduceOnly: false,
+                    createTime: 1750485492076,
+                    updateTime: 1750514545091,
+                    triggerTime: 0,
+                    goodTillDate: 0,
+                })
+            );
+
+            const spy = jest.spyOn(client, 'queryCurrentCmOpenAlgoOrder').mockReturnValue(
+                Promise.resolve({
+                    data: () => Promise.resolve(mockResponse),
+                    status: 200,
+                    headers: {},
+                    rateLimits: [],
+                } as RestApiResponse<QueryCurrentCmOpenAlgoOrderResponse>)
+            );
+            const response = await client.queryCurrentCmOpenAlgoOrder(params);
+            expect(response).toBeDefined();
+            await expect(response.data()).resolves.toBe(mockResponse);
+            spy.mockRestore();
+        });
+
+        it('should throw an error when server is returning an error', async () => {
+            const errorResponse = {
+                code: -1111,
+                msg: 'Server Error',
+            };
+
+            const mockError = new Error('ResponseError') as Error & {
+                response?: { status: number; data: unknown };
+            };
+            mockError.response = { status: 400, data: errorResponse };
+            const spy = jest
+                .spyOn(client, 'queryCurrentCmOpenAlgoOrder')
+                .mockRejectedValueOnce(mockError);
+            await expect(client.queryCurrentCmOpenAlgoOrder()).rejects.toThrow('ResponseError');
             spy.mockRestore();
         });
     });

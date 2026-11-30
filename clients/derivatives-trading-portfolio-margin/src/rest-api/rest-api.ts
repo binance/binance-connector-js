@@ -69,10 +69,12 @@ import type {
 } from './modules/account-api';
 import type {} from './modules/market-data-api';
 import type {
+    CancelAllCmAlgoOpenOrdersRequest,
     CancelAllCmOpenConditionalOrdersRequest,
     CancelAllCmOpenOrdersRequest,
     CancelAllUmAlgoOpenOrdersRequest,
     CancelAllUmOpenOrdersRequest,
+    CancelCmAlgoOrderRequest,
     CancelCmConditionalOrderRequest,
     CancelCmOrderRequest,
     CancelMarginAccountAllOpenOrdersOnASymbolRequest,
@@ -91,6 +93,7 @@ import type {
     MarginAccountTradeListRequest,
     ModifyCmOrderRequest,
     ModifyUmOrderRequest,
+    NewCmAlgoOrderRequest,
     NewCmConditionalOrderRequest,
     NewCmOrderRequest,
     NewMarginOrderRequest,
@@ -98,15 +101,18 @@ import type {
     NewUmOrderRequest,
     QueryAllCmConditionalOrdersRequest,
     QueryAllCmOrdersRequest,
+    QueryAllCurrentCmOpenAlgoOrdersRequest,
     QueryAllCurrentCmOpenConditionalOrdersRequest,
     QueryAllCurrentCmOpenOrdersRequest,
     QueryAllCurrentUmOpenAlgoOrdersRequest,
     QueryAllCurrentUmOpenOrdersRequest,
     QueryAllMarginAccountOrdersRequest,
     QueryAllUmOrdersRequest,
+    QueryCmAlgoOrderHistoryRequest,
     QueryCmConditionalOrderHistoryRequest,
     QueryCmModifyOrderHistoryRequest,
     QueryCmOrderRequest,
+    QueryCurrentCmOpenAlgoOrderRequest,
     QueryCurrentCmOpenConditionalOrderRequest,
     QueryCurrentCmOpenOrderRequest,
     QueryCurrentMarginOpenOrderRequest,
@@ -180,10 +186,12 @@ import type {
 } from './types';
 import type {} from './types';
 import type {
+    CancelAllCmAlgoOpenOrdersResponse,
     CancelAllCmOpenConditionalOrdersResponse,
     CancelAllCmOpenOrdersResponse,
     CancelAllUmAlgoOpenOrdersResponse,
     CancelAllUmOpenOrdersResponse,
+    CancelCmAlgoOrderResponse,
     CancelCmConditionalOrderResponse,
     CancelCmOrderResponse,
     CancelMarginAccountAllOpenOrdersOnASymbolResponse,
@@ -202,6 +210,7 @@ import type {
     MarginAccountTradeListResponse,
     ModifyCmOrderResponse,
     ModifyUmOrderResponse,
+    NewCmAlgoOrderResponse,
     NewCmConditionalOrderResponse,
     NewCmOrderResponse,
     NewMarginOrderResponse,
@@ -209,15 +218,18 @@ import type {
     NewUmOrderResponse,
     QueryAllCmConditionalOrdersResponse,
     QueryAllCmOrdersResponse,
+    QueryAllCurrentCmOpenAlgoOrdersResponse,
     QueryAllCurrentCmOpenConditionalOrdersResponse,
     QueryAllCurrentCmOpenOrdersResponse,
     QueryAllCurrentUmOpenAlgoOrdersResponse,
     QueryAllCurrentUmOpenOrdersResponse,
     QueryAllMarginAccountOrdersResponse,
     QueryAllUmOrdersResponse,
+    QueryCmAlgoOrderHistoryResponse,
     QueryCmConditionalOrderHistoryResponse,
     QueryCmModifyOrderHistoryResponse,
     QueryCmOrderResponse,
+    QueryCurrentCmOpenAlgoOrderResponse,
     QueryCurrentCmOpenConditionalOrderResponse,
     QueryCurrentCmOpenOrderResponse,
     QueryCurrentMarginOpenOrderResponse,
@@ -1401,6 +1413,26 @@ export class RestAPI {
     }
 
     /**
+     * Cancel All CM Algo Open Orders
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: TRADE
+     *
+     * @summary Cancel All CM Algo Open Orders (TRADE)
+     * @param {CancelAllCmAlgoOpenOrdersRequest} requestParameters Request parameters.
+     *
+     * @returns {Promise<RestApiResponse<CancelAllCmAlgoOpenOrdersResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @see {@link https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin/api/rest-api/trade#cancel-all-cm-algo-open-orders Binance API Documentation}
+     */
+    cancelAllCmAlgoOpenOrders(
+        requestParameters: CancelAllCmAlgoOpenOrdersRequest
+    ): Promise<RestApiResponse<CancelAllCmAlgoOpenOrdersResponse>> {
+        return this.tradeApi.cancelAllCmAlgoOpenOrders(requestParameters);
+    }
+
+    /**
      * Cancel All CM Open Conditional Orders
      *
      * Weight(IP): 1
@@ -1478,6 +1510,29 @@ export class RestAPI {
         requestParameters: CancelAllUmOpenOrdersRequest
     ): Promise<RestApiResponse<CancelAllUmOpenOrdersResponse>> {
         return this.tradeApi.cancelAllUmOpenOrders(requestParameters);
+    }
+
+    /**
+     * Cancel an active CM algo order
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: TRADE
+     *
+     * Notes:
+     * - Either `algoId` or `clientAlgoId` must be sent.
+     *
+     * @summary Cancel CM Algo Order (TRADE)
+     * @param {CancelCmAlgoOrderRequest} requestParameters Request parameters.
+     *
+     * @returns {Promise<RestApiResponse<CancelCmAlgoOrderResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @see {@link https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin/api/rest-api/trade#cancel-cm-algo-order Binance API Documentation}
+     */
+    cancelCmAlgoOrder(
+        requestParameters: CancelCmAlgoOrderRequest = {}
+    ): Promise<RestApiResponse<CancelCmAlgoOrderResponse>> {
+        return this.tradeApi.cancelCmAlgoOrder(requestParameters);
     }
 
     /**
@@ -1913,6 +1968,36 @@ export class RestAPI {
     }
 
     /**
+     * Place new CM conditional order
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: TRADE
+     *
+     * Notes:
+     * - Algo order with type `STOP`, parameter `timeInForce` can be sent (default `GTC`).
+     * - Algo order with type `TAKE_PROFIT`, parameter `timeInForce` can be sent (default `GTC`).
+     * - Condition orders will be triggered when price reaches the `triggerPrice`.
+     * - `STOP`, `STOP_MARKET`: BUY: latest price >= `triggerPrice`; SELL: latest price <= `triggerPrice`.
+     * - `TAKE_PROFIT`, `TAKE_PROFIT_MARKET`: BUY: latest price <= `triggerPrice`; SELL: latest price >= `triggerPrice`.
+     * - `TRAILING_STOP_MARKET`: BUY: lowest price after order placed <= `activatePrice`, and latest price >= lowest price * (1 + `callbackRate`); SELL: highest price after order placed >= `activatePrice`, and latest price <= highest price * (1 - `callbackRate`).
+     * - `STOP_MARKET`, `TAKE_PROFIT_MARKET` with `closePosition`=`true`: follow the same rules for conditional orders; if triggered, close all current long position (if `SELL`) or current short position (if `BUY`); cannot be used with `quantity` parameter; cannot be used with `reduceOnly` parameter; in Hedge Mode, cannot be used with `BUY` orders in `LONG` position side, and cannot be used with `SELL` orders in `SHORT` position side.
+     * - `selfTradePreventionMode` is only effective when `timeInForce` set to `IOC` or `GTC`.
+     *
+     * @summary New CM Algo Order (TRADE)
+     * @param {NewCmAlgoOrderRequest} requestParameters Request parameters.
+     *
+     * @returns {Promise<RestApiResponse<NewCmAlgoOrderResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @see {@link https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin/api/rest-api/trade#new-cm-algo-order Binance API Documentation}
+     */
+    newCmAlgoOrder(
+        requestParameters: NewCmAlgoOrderRequest
+    ): Promise<RestApiResponse<NewCmAlgoOrderResponse>> {
+        return this.tradeApi.newCmAlgoOrder(requestParameters);
+    }
+
+    /**
      * New CM Conditional Order
      *
      * Weight(IP): 1
@@ -2106,6 +2191,29 @@ export class RestAPI {
     }
 
     /**
+     * Get all CM open algo orders on a symbol. If the symbol is not sent, orders for all symbols will be returned.
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: USER_DATA
+     *
+     * Notes:
+     * - Weight: 1 for a single symbol; 40 when the symbol parameter is omitted.
+     *
+     * @summary Query All Current CM Open Algo Orders (USER_DATA)
+     * @param {QueryAllCurrentCmOpenAlgoOrdersRequest} requestParameters Request parameters.
+     *
+     * @returns {Promise<RestApiResponse<QueryAllCurrentCmOpenAlgoOrdersResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @see {@link https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin/api/rest-api/trade#query-all-current-cm-open-algo-orders Binance API Documentation}
+     */
+    queryAllCurrentCmOpenAlgoOrders(
+        requestParameters: QueryAllCurrentCmOpenAlgoOrdersRequest = {}
+    ): Promise<RestApiResponse<QueryAllCurrentCmOpenAlgoOrdersResponse>> {
+        return this.tradeApi.queryAllCurrentCmOpenAlgoOrders(requestParameters);
+    }
+
+    /**
      * Get all open conditional orders on a symbol. **Careful** when accessing this with no symbol.
      *
      * Weight: - 1 for a single `symbol`
@@ -2248,6 +2356,30 @@ export class RestAPI {
     }
 
     /**
+     * Get all algo orders: ACTIVE, CANCELED, TRIGGERED or FINISHED.
+     *
+     * Weight(IP): 5
+     *
+     * Security Type: USER_DATA
+     *
+     * Notes:
+     * - If `algoId` is set, it will get orders >= that `algoId`. Otherwise most recent orders are returned.
+     * - The query time period must be less than 7 days (default as the recent 7 days).
+     *
+     * @summary Query CM Algo Order History (USER_DATA)
+     * @param {QueryCmAlgoOrderHistoryRequest} requestParameters Request parameters.
+     *
+     * @returns {Promise<RestApiResponse<QueryCmAlgoOrderHistoryResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @see {@link https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin/api/rest-api/trade#query-cm-algo-order-history Binance API Documentation}
+     */
+    queryCmAlgoOrderHistory(
+        requestParameters: QueryCmAlgoOrderHistoryRequest
+    ): Promise<RestApiResponse<QueryCmAlgoOrderHistoryResponse>> {
+        return this.tradeApi.queryCmAlgoOrderHistory(requestParameters);
+    }
+
+    /**
      * Query CM Conditional Order History
      *
      * Weight(IP): 1
@@ -2323,6 +2455,29 @@ export class RestAPI {
         requestParameters: QueryCmOrderRequest
     ): Promise<RestApiResponse<QueryCmOrderResponse>> {
         return this.tradeApi.queryCmOrder(requestParameters);
+    }
+
+    /**
+     * Check a CM algo order's status. Orders will not be found if: status is CANCELED/EXPIRED with no fills and created 3+ days ago; or created 90+ days ago.
+     *
+     * Weight(IP): 1
+     *
+     * Security Type: USER_DATA
+     *
+     * Notes:
+     * - Either `algoId` or `clientAlgoId` must be sent. `algoId` is self-increment for each specific `symbol`.
+     *
+     * @summary Query Current CM Open Algo Order (USER_DATA)
+     * @param {QueryCurrentCmOpenAlgoOrderRequest} requestParameters Request parameters.
+     *
+     * @returns {Promise<RestApiResponse<QueryCurrentCmOpenAlgoOrderResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @see {@link https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin/api/rest-api/trade#query-current-cm-open-algo-order Binance API Documentation}
+     */
+    queryCurrentCmOpenAlgoOrder(
+        requestParameters: QueryCurrentCmOpenAlgoOrderRequest = {}
+    ): Promise<RestApiResponse<QueryCurrentCmOpenAlgoOrderResponse>> {
+        return this.tradeApi.queryCurrentCmOpenAlgoOrder(requestParameters);
     }
 
     /**
