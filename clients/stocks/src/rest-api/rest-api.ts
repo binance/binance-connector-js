@@ -21,6 +21,8 @@ import { UserDataStreamsApi } from './modules/user-data-streams-api';
 import type { SignUsEquityDisclaimerRequest } from './modules/account-api';
 import type { ExchangeInfoRequest, LatestQuoteRequest } from './modules/market-data-api';
 import type {
+    BstocksCorporateActionRecordsRequest,
+    CorporateActionRecordsRequest,
     TokenizedConvertHistoryRequest,
     TokenizedConvertStatusRequest,
     TokenizedMintRequest,
@@ -40,6 +42,8 @@ import type { CreateRenewListenKeyRequest } from './modules/user-data-streams-ap
 import type { SignUsEquityDisclaimerResponse } from './types';
 import type { ExchangeInfoResponse, LatestQuoteResponse, TokenizedAssetsResponse } from './types';
 import type {
+    BstocksCorporateActionRecordsResponse,
+    CorporateActionRecordsResponse,
     TokenizedConvertHistoryResponse,
     TokenizedConvertStatusResponse,
     TokenizedMintResponse,
@@ -201,6 +205,46 @@ export class RestAPI {
      */
     tokenizedAssets(): Promise<RestApiResponse<TokenizedAssetsResponse>> {
         return this.marketDataApi.tokenizedAssets();
+    }
+
+    /**
+     * Query the asset balance changes caused by corporate actions (for example stock splits and cash dividends) on the caller's account. Cursor-style pagination — supply the `nextTime` and `nextId` from the previous page's response as `lastTime` and `lastId` to fetch the next page. Records are returned in descending order of modification time. This endpoint is equivalent to `/sapi/v1/equity/corp-action/history`.
+     *
+     * Weight: 1
+     *
+     * Security Type: USER_DATA
+     *
+     * @summary Bstocks Corporate Action Records (USER_DATA)
+     * @param {BstocksCorporateActionRecordsRequest} requestParameters Request parameters.
+     *
+     * @returns {Promise<RestApiResponse<BstocksCorporateActionRecordsResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @see {@link https://developers.binance.com/en/docs/catalog/advanced-trading-stocks-trading/api/rest-api/tokenized#bstocks-corporate-action-records Binance API Documentation}
+     */
+    bstocksCorporateActionRecords(
+        requestParameters: BstocksCorporateActionRecordsRequest
+    ): Promise<RestApiResponse<BstocksCorporateActionRecordsResponse>> {
+        return this.tokenizedApi.bstocksCorporateActionRecords(requestParameters);
+    }
+
+    /**
+     * Query the asset balance changes caused by corporate actions (for example stock splits and cash dividends) on the caller's account. Cursor-style pagination — supply the `nextTime` and `nextId` from the previous page's response as `lastTime` and `lastId` to fetch the next page. Records are returned in descending order of modification time. This endpoint is equivalent to `/sapi/v1/bstocks/corp-action/history`.
+     *
+     * Weight: 1
+     *
+     * Security Type: USER_DATA
+     *
+     * @summary Corporate Action Records (USER_DATA)
+     * @param {CorporateActionRecordsRequest} requestParameters Request parameters.
+     *
+     * @returns {Promise<RestApiResponse<CorporateActionRecordsResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @see {@link https://developers.binance.com/en/docs/catalog/advanced-trading-stocks-trading/api/rest-api/tokenized#corporate-action-records Binance API Documentation}
+     */
+    corporateActionRecords(
+        requestParameters: CorporateActionRecordsRequest
+    ): Promise<RestApiResponse<CorporateActionRecordsResponse>> {
+        return this.tokenizedApi.corporateActionRecords(requestParameters);
     }
 
     /**

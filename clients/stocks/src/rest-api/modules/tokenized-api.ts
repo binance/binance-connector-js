@@ -19,6 +19,8 @@ import {
     type RequestArgs,
 } from '@binance/common';
 import type {
+    BstocksCorporateActionRecordsResponse,
+    CorporateActionRecordsResponse,
     TokenizedConvertHistoryResponse,
     TokenizedConvertStatusResponse,
     TokenizedMintResponse,
@@ -30,6 +32,112 @@ import type {
  */
 const TokenizedApiAxiosParamCreator = function (configuration: ConfigurationRestAPI) {
     return {
+        /**
+         * Query the asset balance changes caused by corporate actions (for example stock splits and cash dividends) on the caller's account. Cursor-style pagination — supply the `nextTime` and `nextId` from the previous page's response as `lastTime` and `lastId` to fetch the next page. Records are returned in descending order of modification time. This endpoint is equivalent to `/sapi/v1/equity/corp-action/history`.
+         *
+         * Weight: 1
+         *
+         * Security Type: USER_DATA
+         *
+         * @summary Bstocks Corporate Action Records (USER_DATA)
+         * @param {number} limit Number of records to return. Default `20`, range `1` to `100`.
+         * @param {number | bigint} [lastTime] The `nextTime` returned by the previous page, in milliseconds. Must be sent together with `lastId`.
+         * @param {number | bigint} [lastId] The `nextId` returned by the previous page. Must be sent together with `lastTime`.
+         * @param {number | bigint} [recvWindow] The value cannot be greater than `60000`.
+         *
+         * @throws {RequiredError}
+         */
+        bstocksCorporateActionRecords: async (
+            limit: number,
+            lastTime?: number | bigint,
+            lastId?: number | bigint,
+            recvWindow?: number | bigint
+        ): Promise<RequestArgs> => {
+            // verify required parameter 'limit' is not null or undefined
+            assertParamExists('bstocksCorporateActionRecords', 'limit', limit);
+
+            const localVarQueryParameter: Record<string, unknown> = {};
+            const localVarBodyParameter: Record<string, unknown> = {};
+            const localVarHeaderParameter: Record<string, unknown> = {};
+
+            if (limit !== undefined && limit !== null) {
+                localVarQueryParameter['limit'] = limit;
+            }
+            if (lastTime !== undefined && lastTime !== null) {
+                localVarQueryParameter['lastTime'] = lastTime;
+            }
+            if (lastId !== undefined && lastId !== null) {
+                localVarQueryParameter['lastId'] = lastId;
+            }
+            if (recvWindow !== undefined && recvWindow !== null) {
+                localVarQueryParameter['recvWindow'] = recvWindow;
+            }
+
+            let _timeUnit: TimeUnit | undefined;
+            if ('timeUnit' in configuration) _timeUnit = configuration.timeUnit as TimeUnit;
+
+            return {
+                endpoint: '/sapi/v1/bstocks/corp-action/history',
+                method: 'GET',
+                queryParams: localVarQueryParameter,
+                bodyParams: localVarBodyParameter,
+                headerParams: localVarHeaderParameter,
+                timeUnit: _timeUnit,
+            };
+        },
+        /**
+         * Query the asset balance changes caused by corporate actions (for example stock splits and cash dividends) on the caller's account. Cursor-style pagination — supply the `nextTime` and `nextId` from the previous page's response as `lastTime` and `lastId` to fetch the next page. Records are returned in descending order of modification time. This endpoint is equivalent to `/sapi/v1/bstocks/corp-action/history`.
+         *
+         * Weight: 1
+         *
+         * Security Type: USER_DATA
+         *
+         * @summary Corporate Action Records (USER_DATA)
+         * @param {number} limit Number of records to return. Default `20`, range `1` to `100`.
+         * @param {number | bigint} [lastTime] The `nextTime` returned by the previous page, in milliseconds. Must be sent together with `lastId`.
+         * @param {number | bigint} [lastId] The `nextId` returned by the previous page. Must be sent together with `lastTime`.
+         * @param {number | bigint} [recvWindow] The value cannot be greater than `60000`.
+         *
+         * @throws {RequiredError}
+         */
+        corporateActionRecords: async (
+            limit: number,
+            lastTime?: number | bigint,
+            lastId?: number | bigint,
+            recvWindow?: number | bigint
+        ): Promise<RequestArgs> => {
+            // verify required parameter 'limit' is not null or undefined
+            assertParamExists('corporateActionRecords', 'limit', limit);
+
+            const localVarQueryParameter: Record<string, unknown> = {};
+            const localVarBodyParameter: Record<string, unknown> = {};
+            const localVarHeaderParameter: Record<string, unknown> = {};
+
+            if (limit !== undefined && limit !== null) {
+                localVarQueryParameter['limit'] = limit;
+            }
+            if (lastTime !== undefined && lastTime !== null) {
+                localVarQueryParameter['lastTime'] = lastTime;
+            }
+            if (lastId !== undefined && lastId !== null) {
+                localVarQueryParameter['lastId'] = lastId;
+            }
+            if (recvWindow !== undefined && recvWindow !== null) {
+                localVarQueryParameter['recvWindow'] = recvWindow;
+            }
+
+            let _timeUnit: TimeUnit | undefined;
+            if ('timeUnit' in configuration) _timeUnit = configuration.timeUnit as TimeUnit;
+
+            return {
+                endpoint: '/sapi/v1/equity/corp-action/history',
+                method: 'GET',
+                queryParams: localVarQueryParameter,
+                bodyParams: localVarBodyParameter,
+                headerParams: localVarHeaderParameter,
+                timeUnit: _timeUnit,
+            };
+        },
         /**
          * Paged history of mint / redeem conversions for the caller. Cursor-style pagination — supply the `nextLastId` from the previous page's response to fetch the next page.
          *
@@ -272,6 +380,38 @@ const TokenizedApiAxiosParamCreator = function (configuration: ConfigurationRest
  */
 export interface TokenizedApiInterface {
     /**
+     * Query the asset balance changes caused by corporate actions (for example stock splits and cash dividends) on the caller's account. Cursor-style pagination — supply the `nextTime` and `nextId` from the previous page's response as `lastTime` and `lastId` to fetch the next page. Records are returned in descending order of modification time. This endpoint is equivalent to `/sapi/v1/equity/corp-action/history`.
+     *
+     * Weight: 1
+     *
+     * Security Type: USER_DATA
+     *
+     * @summary Bstocks Corporate Action Records (USER_DATA)
+     * @param {BstocksCorporateActionRecordsRequest} requestParameters Request parameters.
+     *
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TokenizedApiInterface
+     */
+    bstocksCorporateActionRecords(
+        requestParameters: BstocksCorporateActionRecordsRequest
+    ): Promise<RestApiResponse<BstocksCorporateActionRecordsResponse>>;
+    /**
+     * Query the asset balance changes caused by corporate actions (for example stock splits and cash dividends) on the caller's account. Cursor-style pagination — supply the `nextTime` and `nextId` from the previous page's response as `lastTime` and `lastId` to fetch the next page. Records are returned in descending order of modification time. This endpoint is equivalent to `/sapi/v1/bstocks/corp-action/history`.
+     *
+     * Weight: 1
+     *
+     * Security Type: USER_DATA
+     *
+     * @summary Corporate Action Records (USER_DATA)
+     * @param {CorporateActionRecordsRequest} requestParameters Request parameters.
+     *
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TokenizedApiInterface
+     */
+    corporateActionRecords(
+        requestParameters: CorporateActionRecordsRequest
+    ): Promise<RestApiResponse<CorporateActionRecordsResponse>>;
+    /**
      * Paged history of mint / redeem conversions for the caller. Cursor-style pagination — supply the `nextLastId` from the previous page's response to fetch the next page.
      *
      * Weight: 1
@@ -335,6 +475,74 @@ export interface TokenizedApiInterface {
     tokenizedRedeem(
         requestParameters: TokenizedRedeemRequest
     ): Promise<RestApiResponse<TokenizedRedeemResponse>>;
+}
+
+/**
+ * Request parameters for bstocksCorporateActionRecords operation in TokenizedApi.
+ * @interface BstocksCorporateActionRecordsRequest
+ */
+export interface BstocksCorporateActionRecordsRequest {
+    /**
+     * Number of records to return. Default `20`, range `1` to `100`.
+     * @type {number}
+     * @memberof TokenizedApiBstocksCorporateActionRecords
+     */
+    readonly limit: number;
+
+    /**
+     * The `nextTime` returned by the previous page, in milliseconds. Must be sent together with `lastId`.
+     * @type {number | bigint}
+     * @memberof TokenizedApiBstocksCorporateActionRecords
+     */
+    readonly lastTime?: number | bigint;
+
+    /**
+     * The `nextId` returned by the previous page. Must be sent together with `lastTime`.
+     * @type {number | bigint}
+     * @memberof TokenizedApiBstocksCorporateActionRecords
+     */
+    readonly lastId?: number | bigint;
+
+    /**
+     * The value cannot be greater than `60000`.
+     * @type {number | bigint}
+     * @memberof TokenizedApiBstocksCorporateActionRecords
+     */
+    readonly recvWindow?: number | bigint;
+}
+
+/**
+ * Request parameters for corporateActionRecords operation in TokenizedApi.
+ * @interface CorporateActionRecordsRequest
+ */
+export interface CorporateActionRecordsRequest {
+    /**
+     * Number of records to return. Default `20`, range `1` to `100`.
+     * @type {number}
+     * @memberof TokenizedApiCorporateActionRecords
+     */
+    readonly limit: number;
+
+    /**
+     * The `nextTime` returned by the previous page, in milliseconds. Must be sent together with `lastId`.
+     * @type {number | bigint}
+     * @memberof TokenizedApiCorporateActionRecords
+     */
+    readonly lastTime?: number | bigint;
+
+    /**
+     * The `nextId` returned by the previous page. Must be sent together with `lastTime`.
+     * @type {number | bigint}
+     * @memberof TokenizedApiCorporateActionRecords
+     */
+    readonly lastId?: number | bigint;
+
+    /**
+     * The value cannot be greater than `60000`.
+     * @type {number | bigint}
+     * @memberof TokenizedApiCorporateActionRecords
+     */
+    readonly recvWindow?: number | bigint;
 }
 
 /**
@@ -498,6 +706,77 @@ export class TokenizedApi implements TokenizedApiInterface {
     constructor(configuration: ConfigurationRestAPI) {
         this.configuration = configuration;
         this.localVarAxiosParamCreator = TokenizedApiAxiosParamCreator(configuration);
+    }
+
+    /**
+     * Query the asset balance changes caused by corporate actions (for example stock splits and cash dividends) on the caller's account. Cursor-style pagination — supply the `nextTime` and `nextId` from the previous page's response as `lastTime` and `lastId` to fetch the next page. Records are returned in descending order of modification time. This endpoint is equivalent to `/sapi/v1/equity/corp-action/history`.
+     *
+     * Weight: 1
+     *
+     * Security Type: USER_DATA
+     *
+     * @summary Bstocks Corporate Action Records (USER_DATA)
+     * @param {BstocksCorporateActionRecordsRequest} requestParameters Request parameters.
+     * @returns {Promise<RestApiResponse<BstocksCorporateActionRecordsResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TokenizedApi
+     * @see {@link https://developers.binance.com/en/docs/catalog/advanced-trading-stocks-trading/api/rest-api/tokenized#bstocks-corporate-action-records Binance API Documentation}
+     */
+    public async bstocksCorporateActionRecords(
+        requestParameters: BstocksCorporateActionRecordsRequest
+    ): Promise<RestApiResponse<BstocksCorporateActionRecordsResponse>> {
+        const localVarAxiosArgs =
+            await this.localVarAxiosParamCreator.bstocksCorporateActionRecords(
+                requestParameters?.limit,
+                requestParameters?.lastTime,
+                requestParameters?.lastId,
+                requestParameters?.recvWindow
+            );
+        return sendRequest<BstocksCorporateActionRecordsResponse>(
+            this.configuration,
+            localVarAxiosArgs.endpoint,
+            localVarAxiosArgs.method,
+            localVarAxiosArgs.queryParams,
+            localVarAxiosArgs.bodyParams,
+            localVarAxiosArgs.headerParams,
+            localVarAxiosArgs?.timeUnit,
+            { isSigned: true }
+        );
+    }
+
+    /**
+     * Query the asset balance changes caused by corporate actions (for example stock splits and cash dividends) on the caller's account. Cursor-style pagination — supply the `nextTime` and `nextId` from the previous page's response as `lastTime` and `lastId` to fetch the next page. Records are returned in descending order of modification time. This endpoint is equivalent to `/sapi/v1/bstocks/corp-action/history`.
+     *
+     * Weight: 1
+     *
+     * Security Type: USER_DATA
+     *
+     * @summary Corporate Action Records (USER_DATA)
+     * @param {CorporateActionRecordsRequest} requestParameters Request parameters.
+     * @returns {Promise<RestApiResponse<CorporateActionRecordsResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof TokenizedApi
+     * @see {@link https://developers.binance.com/en/docs/catalog/advanced-trading-stocks-trading/api/rest-api/tokenized#corporate-action-records Binance API Documentation}
+     */
+    public async corporateActionRecords(
+        requestParameters: CorporateActionRecordsRequest
+    ): Promise<RestApiResponse<CorporateActionRecordsResponse>> {
+        const localVarAxiosArgs = await this.localVarAxiosParamCreator.corporateActionRecords(
+            requestParameters?.limit,
+            requestParameters?.lastTime,
+            requestParameters?.lastId,
+            requestParameters?.recvWindow
+        );
+        return sendRequest<CorporateActionRecordsResponse>(
+            this.configuration,
+            localVarAxiosArgs.endpoint,
+            localVarAxiosArgs.method,
+            localVarAxiosArgs.queryParams,
+            localVarAxiosArgs.bodyParams,
+            localVarAxiosArgs.headerParams,
+            localVarAxiosArgs?.timeUnit,
+            { isSigned: true }
+        );
     }
 
     /**

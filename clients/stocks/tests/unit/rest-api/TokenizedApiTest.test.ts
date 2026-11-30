@@ -22,12 +22,16 @@ import {
     TokenizedRedeemTokenizedAssetSettleWalletTypeEnum,
 } from '../../../src/rest-api';
 import {
+    BstocksCorporateActionRecordsRequest,
+    CorporateActionRecordsRequest,
     TokenizedConvertHistoryRequest,
     TokenizedConvertStatusRequest,
     TokenizedMintRequest,
     TokenizedRedeemRequest,
 } from '../../../src/rest-api';
 import type {
+    BstocksCorporateActionRecordsResponse,
+    CorporateActionRecordsResponse,
     TokenizedConvertHistoryResponse,
     TokenizedConvertStatusResponse,
     TokenizedMintResponse,
@@ -46,6 +50,228 @@ describe('TokenizedApi', () => {
             basePath: '',
         });
         client = new TokenizedApi(config);
+    });
+
+    describe('bstocksCorporateActionRecords()', () => {
+        it('should execute bstocksCorporateActionRecords() successfully with required parameters only', async () => {
+            const params: BstocksCorporateActionRecordsRequest = {
+                limit: 20,
+            };
+
+            mockResponse = JSONParse(
+                JSONStringify({
+                    items: [
+                        {
+                            id: 123456,
+                            userId: 100001,
+                            assetCode: 'EQ_AAPL',
+                            eventType: 'FORWARD_SPLIT',
+                            amount: '10.50000000',
+                            dbModifyTime: 1795593600000,
+                        },
+                    ],
+                    nextTime: 1795593600000,
+                    nextId: 123456,
+                })
+            );
+
+            const spy = jest.spyOn(client, 'bstocksCorporateActionRecords').mockReturnValue(
+                Promise.resolve({
+                    data: () => Promise.resolve(mockResponse),
+                    status: 200,
+                    headers: {},
+                    rateLimits: [],
+                } as RestApiResponse<BstocksCorporateActionRecordsResponse>)
+            );
+            const response = await client.bstocksCorporateActionRecords(params);
+            expect(response).toBeDefined();
+            await expect(response.data()).resolves.toBe(mockResponse);
+            spy.mockRestore();
+        });
+
+        it('should execute bstocksCorporateActionRecords() successfully with optional parameters', async () => {
+            const params: BstocksCorporateActionRecordsRequest = {
+                limit: 20,
+                lastTime: 1795593600000,
+                lastId: 123456,
+                recvWindow: 5000,
+            };
+
+            mockResponse = JSONParse(
+                JSONStringify({
+                    items: [
+                        {
+                            id: 123456,
+                            userId: 100001,
+                            assetCode: 'EQ_AAPL',
+                            eventType: 'FORWARD_SPLIT',
+                            amount: '10.50000000',
+                            dbModifyTime: 1795593600000,
+                        },
+                    ],
+                    nextTime: 1795593600000,
+                    nextId: 123456,
+                })
+            );
+
+            const spy = jest.spyOn(client, 'bstocksCorporateActionRecords').mockReturnValue(
+                Promise.resolve({
+                    data: () => Promise.resolve(mockResponse),
+                    status: 200,
+                    headers: {},
+                    rateLimits: [],
+                } as RestApiResponse<BstocksCorporateActionRecordsResponse>)
+            );
+            const response = await client.bstocksCorporateActionRecords(params);
+            expect(response).toBeDefined();
+            await expect(response.data()).resolves.toBe(mockResponse);
+            spy.mockRestore();
+        });
+
+        it('should throw RequiredError when limit is missing', async () => {
+            const _params: BstocksCorporateActionRecordsRequest = {
+                limit: 20,
+            };
+            const params = Object.assign({ ..._params });
+            delete params?.limit;
+
+            await expect(client.bstocksCorporateActionRecords(params)).rejects.toThrow(
+                'Required parameter limit was null or undefined when calling bstocksCorporateActionRecords.'
+            );
+        });
+
+        it('should throw an error when server is returning an error', async () => {
+            const params: BstocksCorporateActionRecordsRequest = {
+                limit: 20,
+            };
+
+            const errorResponse = {
+                code: -1111,
+                msg: 'Server Error',
+            };
+
+            const mockError = new Error('ResponseError') as Error & {
+                response?: { status: number; data: unknown };
+            };
+            mockError.response = { status: 400, data: errorResponse };
+            const spy = jest
+                .spyOn(client, 'bstocksCorporateActionRecords')
+                .mockRejectedValueOnce(mockError);
+            await expect(client.bstocksCorporateActionRecords(params)).rejects.toThrow(
+                'ResponseError'
+            );
+            spy.mockRestore();
+        });
+    });
+
+    describe('corporateActionRecords()', () => {
+        it('should execute corporateActionRecords() successfully with required parameters only', async () => {
+            const params: CorporateActionRecordsRequest = {
+                limit: 20,
+            };
+
+            mockResponse = JSONParse(
+                JSONStringify({
+                    items: [
+                        {
+                            id: 123456,
+                            userId: 100001,
+                            assetCode: 'EQ_AAPL',
+                            eventType: 'FORWARD_SPLIT',
+                            amount: '10.50000000',
+                            dbModifyTime: 1795593600000,
+                        },
+                    ],
+                    nextTime: 1795593600000,
+                    nextId: 123456,
+                })
+            );
+
+            const spy = jest.spyOn(client, 'corporateActionRecords').mockReturnValue(
+                Promise.resolve({
+                    data: () => Promise.resolve(mockResponse),
+                    status: 200,
+                    headers: {},
+                    rateLimits: [],
+                } as RestApiResponse<CorporateActionRecordsResponse>)
+            );
+            const response = await client.corporateActionRecords(params);
+            expect(response).toBeDefined();
+            await expect(response.data()).resolves.toBe(mockResponse);
+            spy.mockRestore();
+        });
+
+        it('should execute corporateActionRecords() successfully with optional parameters', async () => {
+            const params: CorporateActionRecordsRequest = {
+                limit: 20,
+                lastTime: 1795593600000,
+                lastId: 123456,
+                recvWindow: 5000,
+            };
+
+            mockResponse = JSONParse(
+                JSONStringify({
+                    items: [
+                        {
+                            id: 123456,
+                            userId: 100001,
+                            assetCode: 'EQ_AAPL',
+                            eventType: 'FORWARD_SPLIT',
+                            amount: '10.50000000',
+                            dbModifyTime: 1795593600000,
+                        },
+                    ],
+                    nextTime: 1795593600000,
+                    nextId: 123456,
+                })
+            );
+
+            const spy = jest.spyOn(client, 'corporateActionRecords').mockReturnValue(
+                Promise.resolve({
+                    data: () => Promise.resolve(mockResponse),
+                    status: 200,
+                    headers: {},
+                    rateLimits: [],
+                } as RestApiResponse<CorporateActionRecordsResponse>)
+            );
+            const response = await client.corporateActionRecords(params);
+            expect(response).toBeDefined();
+            await expect(response.data()).resolves.toBe(mockResponse);
+            spy.mockRestore();
+        });
+
+        it('should throw RequiredError when limit is missing', async () => {
+            const _params: CorporateActionRecordsRequest = {
+                limit: 20,
+            };
+            const params = Object.assign({ ..._params });
+            delete params?.limit;
+
+            await expect(client.corporateActionRecords(params)).rejects.toThrow(
+                'Required parameter limit was null or undefined when calling corporateActionRecords.'
+            );
+        });
+
+        it('should throw an error when server is returning an error', async () => {
+            const params: CorporateActionRecordsRequest = {
+                limit: 20,
+            };
+
+            const errorResponse = {
+                code: -1111,
+                msg: 'Server Error',
+            };
+
+            const mockError = new Error('ResponseError') as Error & {
+                response?: { status: number; data: unknown };
+            };
+            mockError.response = { status: 400, data: errorResponse };
+            const spy = jest
+                .spyOn(client, 'corporateActionRecords')
+                .mockRejectedValueOnce(mockError);
+            await expect(client.corporateActionRecords(params)).rejects.toThrow('ResponseError');
+            spy.mockRestore();
+        });
     });
 
     describe('tokenizedConvertHistory()', () => {

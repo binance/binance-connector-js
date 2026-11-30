@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.2.0 - 2026-11-30
+
+### Added (2)
+
+#### REST API
+
+- `bstocksCorporateActionRecords()` (`GET /sapi/v1/bstocks/corp-action/history`)
+- `corporateActionRecords()` (`GET /sapi/v1/equity/corp-action/history`)
+
+### Changed (3)
+
+- Update `@binance/common` library to version `2.5.6`.
+
+#### REST API
+
+- Added response schema `bstocksCorporateActionRecordsResponse`
+- Added response schema `corporateActionRecordsResponse`
+
 ## 1.1.0 - 2026-11-24
 
 ### Changed (7)
