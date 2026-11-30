@@ -1,5 +1,11 @@
 # Changelog
 
+## 35.0.1 - 2026-11-30
+
+### Changed (1)
+
+- Update `@binance/common` library to version `2.5.6`.
+
 ## 35.0.0 - 2026-11-24
 
 ### Changed (68)
