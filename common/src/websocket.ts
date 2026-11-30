@@ -76,6 +76,7 @@ export interface WebsocketConnection {
 
 export class WebsocketCommon extends WebsocketEventEmitter {
     private static readonly MAX_CONNECTION_DURATION = 23 * 60 * 60 * 1000;
+    private readonly pendingRenewals = new Map<WebsocketConnection, WebSocketClient>();
     private readonly connectionQueue: Array<{
         connection: WebsocketConnection;
         url: string;
@@ -410,6 +411,12 @@ export class WebsocketCommon extends WebsocketEventEmitter {
      */
     protected cleanup(ws: WebSocketClient): void {
         if (ws) {
+            for (const [connection, renewal] of this.pendingRenewals) {
+                if (renewal === ws) {
+                    this.pendingRenewals.delete(connection);
+                    connection.renewalPending = false;
+                }
+            }
             ws.removeAllListeners();
             this.clearTimers(ws);
         }
@@ -544,20 +551,33 @@ export class WebsocketCommon extends WebsocketEventEmitter {
             return;
         }
 
+        if (!isRenewal) {
+            const superseded = this.pendingRenewals.get(targetConnection);
+            this.pendingRenewals.delete(targetConnection);
+            targetConnection.renewalPending = false;
+            // Its existing error/close listeners must observe an aborted opening handshake.
+            superseded?.terminate();
+        }
+
         const ws = this.createWebSocket(url);
 
         this.logger.info(
             `Establishing Websocket connection with id ${targetConnection.id} to: ${url}`
         );
 
-        if (isRenewal) targetConnection.renewalPending = true;
-        else targetConnection.ws = ws;
+        if (isRenewal) {
+            targetConnection.renewalPending = true;
+            this.pendingRenewals.set(targetConnection, ws);
+        } else {
+            targetConnection.ws = ws;
+        }
 
         targetConnection.isSessionLoggedOn = false;
 
         this.scheduleTimer(
             ws,
             () => {
+                if (targetConnection.ws !== ws || targetConnection.closeInitiated) return;
                 this.logger.info(`Renewing Websocket connection with id ${targetConnection.id}`);
                 targetConnection.isSessionLoggedOn = false;
                 this.enqueueReconnection(
@@ -571,7 +591,18 @@ export class WebsocketCommon extends WebsocketEventEmitter {
 
         ws.on('open', () => {
             const oldWSConnection = targetConnection.ws;
-            if (targetConnection.renewalPending) targetConnection.ws = ws;
+            if (isRenewal) {
+                if (
+                    this.pendingRenewals.get(targetConnection) !== ws ||
+                    targetConnection.closeInitiated
+                ) {
+                    ws.close();
+                    return;
+                }
+                this.pendingRenewals.delete(targetConnection);
+                targetConnection.reconnectionPending = false;
+                targetConnection.ws = ws;
+            }
             this.onOpen(url, targetConnection, oldWSConnection!);
         });
 
@@ -599,17 +630,18 @@ export class WebsocketCommon extends WebsocketEventEmitter {
 
         ws.on('close', (closeEventCode, reason) => {
             this.emit('close', closeEventCode, reason);
+            this.cleanup(ws);
 
-            if (!targetConnection.closeInitiated && !isRenewal) {
-                // Clean up the closed WebSocket immediately to prevent memory leaks
-                this.cleanup(ws);
-
+            // A successful renewal becomes the active socket; retired and failed candidates do not.
+            if (!targetConnection.closeInitiated && targetConnection.ws === ws) {
                 this.logger.warn(
                     `Connection with id ${targetConnection.id} closed due to ${closeEventCode}: ${reason}`
                 );
                 this.scheduleTimer(
                     ws,
                     () => {
+                        if (targetConnection.closeInitiated || targetConnection.ws !== ws) return;
+                        this.clearTimers(ws);
                         this.logger.info(
                             `Reconnecting conection with id ${targetConnection.id} to the server.`
                         );
