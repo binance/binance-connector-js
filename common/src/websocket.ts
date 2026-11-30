@@ -358,8 +358,16 @@ export class WebsocketCommon extends WebsocketEventEmitter {
         await closePromise;
 
         this.logger.info(`Closing Websocket connection on connection ${connection.id}.`);
-        WebsocketConnectionToClose.close();
         this.cleanup(WebsocketConnectionToClose);
+        if (WebsocketConnectionToClose.readyState !== WebSocketClient.CLOSED) {
+            // Aborting a handshake emits an asynchronous error after the application listeners are gone.
+            const ignoreCloseError = () => {};
+            WebsocketConnectionToClose.on('error', ignoreCloseError);
+            WebsocketConnectionToClose.once('close', () => {
+                WebsocketConnectionToClose.off('error', ignoreCloseError);
+            });
+        }
+        WebsocketConnectionToClose.close();
     }
 
     /**
