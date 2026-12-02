@@ -16,10 +16,7 @@ import { JSONParse, JSONStringify } from 'json-with-bigint';
 import { ConfigurationRestAPI, type RestApiResponse } from '@binance/common';
 
 import { UserDataStreamApi } from '../../../src/rest-api';
-import {
-    KeepaliveUserDataStreamRequest,
-    KeepaliveUserDataStreamV2Request,
-} from '../../../src/rest-api';
+import { KeepaliveUserDataStreamRequest } from '../../../src/rest-api';
 import type {
     StartUserDataStreamResponse,
     StartUserDataStreamV2Response,
@@ -180,10 +177,6 @@ describe('UserDataStreamApi', () => {
 
     describe('keepaliveUserDataStreamV2()', () => {
         it('should execute keepaliveUserDataStreamV2() successfully with required parameters only', async () => {
-            const params: KeepaliveUserDataStreamV2Request = {
-                listenKey: 'listenKey_example',
-            };
-
             const spy = jest.spyOn(client, 'keepaliveUserDataStreamV2').mockReturnValue(
                 Promise.resolve({
                     data: () => Promise.resolve(),
@@ -192,48 +185,13 @@ describe('UserDataStreamApi', () => {
                     rateLimits: [],
                 } as RestApiResponse<void>)
             );
-            const response = await client.keepaliveUserDataStreamV2(params);
+            const response = await client.keepaliveUserDataStreamV2();
 
             await expect(response.data()).resolves.toBeUndefined();
             spy.mockRestore();
-        });
-
-        it('should execute keepaliveUserDataStreamV2() successfully with optional parameters', async () => {
-            const params: KeepaliveUserDataStreamV2Request = {
-                listenKey: 'listenKey_example',
-            };
-
-            const spy = jest.spyOn(client, 'keepaliveUserDataStreamV2').mockReturnValue(
-                Promise.resolve({
-                    data: () => Promise.resolve(),
-                    status: 200,
-                    headers: {},
-                    rateLimits: [],
-                } as RestApiResponse<void>)
-            );
-            const response = await client.keepaliveUserDataStreamV2(params);
-
-            await expect(response.data()).resolves.toBeUndefined();
-            spy.mockRestore();
-        });
-
-        it('should throw RequiredError when listenKey is missing', async () => {
-            const _params: KeepaliveUserDataStreamV2Request = {
-                listenKey: 'listenKey_example',
-            };
-            const params = Object.assign({ ..._params });
-            delete params?.listenKey;
-
-            await expect(client.keepaliveUserDataStreamV2(params)).rejects.toThrow(
-                'Required parameter listenKey was null or undefined when calling keepaliveUserDataStreamV2.'
-            );
         });
 
         it('should throw an error when server is returning an error', async () => {
-            const params: KeepaliveUserDataStreamV2Request = {
-                listenKey: 'listenKey_example',
-            };
-
             const errorResponse = {
                 code: -1111,
                 msg: 'Server Error',
@@ -246,7 +204,7 @@ describe('UserDataStreamApi', () => {
             const spy = jest
                 .spyOn(client, 'keepaliveUserDataStreamV2')
                 .mockRejectedValueOnce(mockError);
-            await expect(client.keepaliveUserDataStreamV2(params)).rejects.toThrow('ResponseError');
+            await expect(client.keepaliveUserDataStreamV2()).rejects.toThrow('ResponseError');
             spy.mockRestore();
         });
     });

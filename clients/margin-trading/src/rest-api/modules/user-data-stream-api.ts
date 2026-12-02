@@ -56,6 +56,18 @@ const UserDataStreamApiAxiosParamCreator = function (configuration: Configuratio
         /**
          * Close out a user data stream.
          *
+         **Note:** After this request, you will receive another WebSocket message:
+         *
+         * ```json
+         * {
+         * "e": "eventStreamTerminated",
+         * "E": 1793646860552
+         * }
+         * ```
+         *
+         * - `e` (string): event type. Example: `eventStreamTerminated`
+         * - `E` (integer): current timestamp. Example: `1793646860552`
+         *
          * Weight(IP): 1
          *
          * Security Type: USER_STREAM
@@ -118,28 +130,20 @@ const UserDataStreamApiAxiosParamCreator = function (configuration: Configuratio
             };
         },
         /**
-         * Keepalive a user data stream to prevent a time out.
+         * Keep alive a user data stream to prevent a timeout. Each successful request extends the listen key validity for 1 hour.
          *
          * Weight(IP): 1
          *
          * Security Type: USER_STREAM
          *
          * @summary Keepalive User Data Stream V2 (USER_STREAM)
-         * @param {string} listenKey
          *
          * @throws {RequiredError}
          */
-        keepaliveUserDataStreamV2: async (listenKey: string): Promise<RequestArgs> => {
-            // verify required parameter 'listenKey' is not null or undefined
-            assertParamExists('keepaliveUserDataStreamV2', 'listenKey', listenKey);
-
+        keepaliveUserDataStreamV2: async (): Promise<RequestArgs> => {
             const localVarQueryParameter: Record<string, unknown> = {};
             const localVarBodyParameter: Record<string, unknown> = {};
             const localVarHeaderParameter: Record<string, unknown> = {};
-
-            if (listenKey !== undefined && listenKey !== null) {
-                localVarQueryParameter['listenKey'] = listenKey;
-            }
 
             let _timeUnit: TimeUnit | undefined;
             if ('timeUnit' in configuration) _timeUnit = configuration.timeUnit as TimeUnit;
@@ -233,6 +237,18 @@ export interface UserDataStreamApiInterface {
     /**
      * Close out a user data stream.
      *
+     **Note:** After this request, you will receive another WebSocket message:
+     *
+     * ```json
+     * {
+     * "e": "eventStreamTerminated",
+     * "E": 1793646860552
+     * }
+     * ```
+     *
+     * - `e` (string): event type. Example: `eventStreamTerminated`
+     * - `E` (integer): current timestamp. Example: `1793646860552`
+     *
      * Weight(IP): 1
      *
      * Security Type: USER_STREAM
@@ -260,21 +276,18 @@ export interface UserDataStreamApiInterface {
         requestParameters: KeepaliveUserDataStreamRequest
     ): Promise<RestApiResponse<void>>;
     /**
-     * Keepalive a user data stream to prevent a time out.
+     * Keep alive a user data stream to prevent a timeout. Each successful request extends the listen key validity for 1 hour.
      *
      * Weight(IP): 1
      *
      * Security Type: USER_STREAM
      *
      * @summary Keepalive User Data Stream V2 (USER_STREAM)
-     * @param {KeepaliveUserDataStreamV2Request} requestParameters Request parameters.
      *
      * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
      * @memberof UserDataStreamApiInterface
      */
-    keepaliveUserDataStreamV2(
-        requestParameters: KeepaliveUserDataStreamV2Request
-    ): Promise<RestApiResponse<void>>;
+    keepaliveUserDataStreamV2(): Promise<RestApiResponse<void>>;
     /**
      * Start a new user data stream.
      *
@@ -312,19 +325,6 @@ export interface KeepaliveUserDataStreamRequest {
      *
      * @type {string}
      * @memberof UserDataStreamApiKeepaliveUserDataStream
-     */
-    readonly listenKey: string;
-}
-
-/**
- * Request parameters for keepaliveUserDataStreamV2 operation in UserDataStreamApi.
- * @interface KeepaliveUserDataStreamV2Request
- */
-export interface KeepaliveUserDataStreamV2Request {
-    /**
-     *
-     * @type {string}
-     * @memberof UserDataStreamApiKeepaliveUserDataStreamV2
      */
     readonly listenKey: string;
 }
@@ -371,6 +371,18 @@ export class UserDataStreamApi implements UserDataStreamApiInterface {
 
     /**
      * Close out a user data stream.
+     *
+     **Note:** After this request, you will receive another WebSocket message:
+     *
+     * ```json
+     * {
+     * "e": "eventStreamTerminated",
+     * "E": 1793646860552
+     * }
+     * ```
+     *
+     * - `e` (string): event type. Example: `eventStreamTerminated`
+     * - `E` (integer): current timestamp. Example: `1793646860552`
      *
      * Weight(IP): 1
      *
@@ -429,25 +441,20 @@ export class UserDataStreamApi implements UserDataStreamApiInterface {
     }
 
     /**
-     * Keepalive a user data stream to prevent a time out.
+     * Keep alive a user data stream to prevent a timeout. Each successful request extends the listen key validity for 1 hour.
      *
      * Weight(IP): 1
      *
      * Security Type: USER_STREAM
      *
      * @summary Keepalive User Data Stream V2 (USER_STREAM)
-     * @param {KeepaliveUserDataStreamV2Request} requestParameters Request parameters.
      * @returns {Promise<RestApiResponse<void>>}
      * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
      * @memberof UserDataStreamApi
      * @see {@link https://developers.binance.com/en/docs/catalog/core-trading-margin-trading/api/rest-api/user-data-stream#keepalive-user-data-stream-v2 Binance API Documentation}
      */
-    public async keepaliveUserDataStreamV2(
-        requestParameters: KeepaliveUserDataStreamV2Request
-    ): Promise<RestApiResponse<void>> {
-        const localVarAxiosArgs = await this.localVarAxiosParamCreator.keepaliveUserDataStreamV2(
-            requestParameters?.listenKey
-        );
+    public async keepaliveUserDataStreamV2(): Promise<RestApiResponse<void>> {
+        const localVarAxiosArgs = await this.localVarAxiosParamCreator.keepaliveUserDataStreamV2();
         return sendRequest<void>(
             this.configuration,
             localVarAxiosArgs.endpoint,

@@ -87,10 +87,7 @@ import type {
     GetCrossMarginTransferHistoryRequest,
     QueryMaxTransferOutAmountRequest,
 } from './modules/transfer-api';
-import type {
-    KeepaliveUserDataStreamRequest,
-    KeepaliveUserDataStreamV2Request,
-} from './modules/user-data-stream-api';
+import type { KeepaliveUserDataStreamRequest } from './modules/user-data-stream-api';
 
 import type {
     AdjustCrossMarginMaxLeverageResponse,
@@ -1835,6 +1832,18 @@ export class RestAPI {
     /**
      * Close out a user data stream.
      *
+     **Note:** After this request, you will receive another WebSocket message:
+     *
+     * ```json
+     * {
+     * "e": "eventStreamTerminated",
+     * "E": 1793646860552
+     * }
+     * ```
+     *
+     * - `e` (string): event type. Example: `eventStreamTerminated`
+     * - `E` (integer): current timestamp. Example: `1793646860552`
+     *
      * Weight(IP): 1
      *
      * Security Type: USER_STREAM
@@ -1870,23 +1879,20 @@ export class RestAPI {
     }
 
     /**
-     * Keepalive a user data stream to prevent a time out.
+     * Keep alive a user data stream to prevent a timeout. Each successful request extends the listen key validity for 1 hour.
      *
      * Weight(IP): 1
      *
      * Security Type: USER_STREAM
      *
      * @summary Keepalive User Data Stream V2 (USER_STREAM)
-     * @param {KeepaliveUserDataStreamV2Request} requestParameters Request parameters.
      *
      * @returns {Promise<RestApiResponse<void>>}
      * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
      * @see {@link https://developers.binance.com/en/docs/catalog/core-trading-margin-trading/api/rest-api/user-data-stream#keepalive-user-data-stream-v2 Binance API Documentation}
      */
-    keepaliveUserDataStreamV2(
-        requestParameters: KeepaliveUserDataStreamV2Request
-    ): Promise<RestApiResponse<void>> {
-        return this.userDataStreamApi.keepaliveUserDataStreamV2(requestParameters);
+    keepaliveUserDataStreamV2(): Promise<RestApiResponse<void>> {
+        return this.userDataStreamApi.keepaliveUserDataStreamV2();
     }
 
     /**

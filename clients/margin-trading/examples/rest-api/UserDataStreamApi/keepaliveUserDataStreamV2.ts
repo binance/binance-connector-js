@@ -9,9 +9,7 @@ const client = new MarginTrading({ configurationRestAPI });
 
 async function keepaliveUserDataStreamV2() {
     try {
-        const response = await client.restAPI.keepaliveUserDataStreamV2({
-            listenKey: 'listenKey_example',
-        });
+        const response = await client.restAPI.keepaliveUserDataStreamV2();
 
         const rateLimits = response.rateLimits!;
         console.log('keepaliveUserDataStreamV2() rate limits:', rateLimits);

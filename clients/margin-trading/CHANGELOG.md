@@ -1,5 +1,15 @@
 # Changelog
 
+## 14.0.0 - 2026-12-02
+
+### Changed (1)
+
+#### REST API
+
+- Deleted parameter `listenKey`
+  - affected methods:
+    - `keepaliveUserDataStreamV2()` (`PUT /sapi/v2/margin/listen-key`)
+
 ## 13.2.4 - 2026-11-30
 
 ### Changed (1)
