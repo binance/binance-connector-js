@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.5.7 - 2026-12-03
+
+### Changed (5)
+
+- Fixed a WebSocket opened by scheduled renewal never reconnecting after it closed. The renewed connection is now treated as the active one and reconnects with its existing subscriptions.
+- Fixed WebSocket retries outliving `disconnect()` or a rejected first `connect()`. Sockets, timers, queued retries and pending renewals are now disposed regardless of connection state, and `WebsocketStreamsBase.disconnect()` waits for that disposal. Calling `connect()` on an instance after `disconnect()` now rejects immediately with `Websocket connection is closed.` instead of timing out.
+- Fixed `disconnect()` during a reconnect handshake crashing Node.js with `WebSocket was closed before the connection was established`.
+- Fixed subscriptions queued while disconnected (for example from the `close` callback) throwing `Unable to send message — connection is not available.` on reconnect. They are now flushed after the connection is marked ready, and respect `disconnect()` or `unsubscribe()` called from an `open` callback.
+- Added protected `isDisposed` and `abortConnect()` members to `WebsocketCommon`.
+
 ## 2.5.6 - 2026-11-26
 
 ### Changed (1)

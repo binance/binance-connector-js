@@ -1,5 +1,11 @@
 import WebSocketClient from 'ws';
 import crypto from 'crypto';
+import { execFile } from 'child_process';
+import http from 'http';
+import type { AddressInfo, Socket } from 'net';
+import path from 'path';
+import { setTimeout as realSleep } from 'timers/promises';
+import { promisify } from 'util';
 import { JSONParse } from 'json-with-bigint';
 import { expect, beforeEach, afterEach, describe, it, jest } from '@jest/globals';
 import { EventEmitter } from 'events';
@@ -78,6 +84,7 @@ class TestWebsocketCommon extends WebsocketCommon {
 const createMockWebSocket = (state: number) =>
     Object.assign(new EventEmitter(), {
         close: jest.fn(),
+        terminate: jest.fn(),
         ping: jest.fn(),
         pong: jest.fn(),
         send: jest.fn((data: string | Buffer, cb?: (err?: Error) => void) => {
@@ -86,6 +93,402 @@ const createMockWebSocket = (state: number) =>
         removeAllListeners: jest.fn(),
         readyState: state,
     }) as unknown as jest.Mocked<WebSocketClient> & EventEmitter;
+
+jest.doMock('crypto', () => jest.requireActual('crypto'));
+let RealWebSocketServer: typeof import('ws').WebSocketServer;
+let RealWebSocket: typeof import('ws').WebSocket;
+jest.isolateModules(() => {
+    const actual = jest.requireActual<typeof import('ws')>('ws');
+    RealWebSocketServer = actual.WebSocketServer;
+    RealWebSocket = actual.WebSocket;
+});
+jest.doMock('crypto');
+
+type WebSocketConstructorMock = jest.Mock<
+    (...args: ConstructorParameters<typeof RealWebSocket>) => InstanceType<typeof RealWebSocket>
+>;
+
+function useRealWebSocketClient(): void {
+    (WebSocketClient as unknown as WebSocketConstructorMock).mockImplementation(
+        (...args) => new RealWebSocket(...args)
+    );
+}
+
+function restoreMockedWebSocketClient(): void {
+    (WebSocketClient as unknown as WebSocketConstructorMock).mockReset();
+}
+
+const run = promisify(execFile);
+
+// Some bugs end in a process-level crash that Jest's own error handling would hide, so these
+// scripts run in a separate Node process (with the TypeScript sources loaded through ts-node).
+const CLOSE_CONNECTING_SOCKET_SCRIPT = String.raw`
+const assert = require('assert/strict');
+const http = require('http');
+const { setTimeout: sleep } = require('timers/promises');
+const { WebSocketServer } = require('ws');
+const { WebsocketStreamsBase } = require('./src');
+
+// No process-level exception or rejection handlers: an unhandled socket error must exit nonzero.
+
+async function until(condition) {
+    const deadline = Date.now() + 5000;
+    while (!condition()) {
+        assert.ok(Date.now() < deadline, 'The script did not reach the expected socket state.');
+        await sleep(10);
+    }
+}
+
+async function main() {
+    const accepting = new WebSocketServer({ noServer: true });
+    const paths = new Map();
+    const server = http.createServer();
+    let hangPublic = false;
+    let handshaking = false;
+    server.on('upgrade', (request, socket, head) => {
+        if (hangPublic && request.url.startsWith('/public/')) {
+            handshaking = true;
+            socket.resume();
+            socket.on('end', () => socket.destroy());
+            return;
+        }
+        accepting.handleUpgrade(request, socket, head, (ws) => {
+            paths.set(ws, request.url);
+            ws.on('close', () => paths.delete(ws));
+        });
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+    const connection = new WebsocketStreamsBase(
+        { wsURL: 'ws://127.0.0.1:' + server.address().port, reconnectDelay: 10 },
+        [],
+        ['market', 'public']
+    );
+    for (const method of ['info', 'warn', 'error', 'debug']) connection.logger[method] = () => {};
+    await connection.connect();
+    assert.equal(paths.size, 2);
+
+    // Ordinary errors on active connections must still reach application listeners.
+    const activeError = new Error('An active socket error');
+    let reportedError;
+    connection.on('error', (error) => {
+        reportedError = error;
+    });
+    connection.connectionPool[0].ws.emit('error', activeError);
+    assert.equal(reportedError, activeError);
+
+    hangPublic = true;
+    for (const [ws, path] of paths) if (path.startsWith('/public/')) ws.terminate();
+    await until(() => handshaking);
+    await connection.disconnect();
+
+    // Observe the sockets instead of assuming disconnect() awaits every part of shutdown.
+    await until(() => paths.size === 0);
+    await sleep(50);
+    assert.equal(accepting.clients.size, 0);
+    for (const { ws } of connection.connectionPool) {
+        assert.equal(connection.connectionTimers.has(ws), false);
+        assert.equal(ws.listenerCount('error'), 0);
+        assert.equal(ws.listenerCount('close'), 0);
+    }
+    await new Promise((resolve) => server.close(resolve));
+    await new Promise((resolve) => accepting.close(resolve));
+    console.log('All sockets closed; the process can exit.');
+}
+
+main().catch((error) => {
+    process.stderr.write((error.stack || error) + '\n');
+    process.exit(1);
+});
+`;
+
+const QUEUED_SUBSCRIPTION_SCRIPT = String.raw`
+const assert = require('assert/strict');
+const http = require('http');
+const { setTimeout: sleep } = require('timers/promises');
+const { WebSocketServer } = require('ws');
+const { WebsocketStreamsBase } = require('./src');
+
+// No process-level exception or rejection handlers: the socket-open failure must exit nonzero.
+const STREAM = 'ethusdc@kline_1m';
+const mode = process.argv[process.argv.length - 1];
+
+async function until(condition) {
+    const deadline = Date.now() + 5000;
+    while (!condition()) {
+        assert.ok(Date.now() < deadline, 'The queued subscription script did not finish.');
+        await sleep(10);
+    }
+}
+
+async function main() {
+    const server = http.createServer();
+    const accepting = new WebSocketServer({ noServer: true });
+    let subscriptions = 0;
+    let unsubscriptions = 0;
+    server.on('upgrade', (request, socket, head) => {
+        accepting.handleUpgrade(request, socket, head, (ws) => {
+            ws.on('message', (data) => {
+                const { method, params } = JSON.parse(data.toString());
+                if (!params.includes(STREAM)) return;
+                if (method === 'SUBSCRIBE') {
+                    subscriptions++;
+                    // Delivery requires the queued payload, not just a stream in the URL.
+                    ws.send(JSON.stringify({ stream: STREAM, data: { e: 'kline' } }));
+                } else if (method === 'UNSUBSCRIBE') {
+                    unsubscriptions++;
+                }
+            });
+        });
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+    const connection = new WebsocketStreamsBase(
+        { wsURL: 'ws://127.0.0.1:' + server.address().port, reconnectDelay: 20 },
+        [],
+        ['market']
+    );
+    for (const method of ['info', 'warn', 'error', 'debug']) connection.logger[method] = () => {};
+    let queued = false;
+    let reopened = false;
+    let delivered = false;
+    connection.on('close', () => {
+        if (!queued) {
+            queued = true;
+            connection.subscribe(STREAM, 1, 'market');
+        }
+    });
+    connection.on('open', () => {
+        if (!queued) return;
+        reopened = true;
+        if (mode === 'disconnect') connection.disconnect();
+        else if (mode === 'unsubscribe') connection.unsubscribe(STREAM, 2, 'market');
+    });
+    connection.on('message', (text) => {
+        if (JSON.parse(text).stream === STREAM) delivered = true;
+    });
+
+    await connection.connect();
+    assert.equal(accepting.clients.size, 1);
+    accepting.clients.forEach((ws) => ws.terminate());
+
+    if (mode === 'deliver') {
+        await until(() => delivered);
+        assert.equal(subscriptions, 1);
+        assert.equal(connection.isConnected(), true);
+    } else {
+        await until(() => reopened);
+        await sleep(100);
+        assert.equal(subscriptions, 0);
+        assert.equal(delivered, false);
+        if (mode === 'unsubscribe') assert.equal(unsubscriptions, 1);
+    }
+
+    await connection.disconnect();
+    await until(() => accepting.clients.size === 0);
+    await new Promise((resolve) => server.close(resolve));
+    await new Promise((resolve) => accepting.close(resolve));
+    console.log('Queued subscription ' + mode + ' completed.');
+}
+
+main().catch((error) => {
+    process.stderr.write((error.stack || error) + '\n');
+    process.exit(1);
+});
+`;
+
+function runInChildProcess(script: string, ...args: string[]) {
+    return run(
+        process.execPath,
+        [
+            '--require',
+            require.resolve('ts-node/register/transpile-only'),
+            '--eval',
+            script,
+            ...args,
+        ],
+        { cwd: path.join(__dirname, '..'), timeout: 10000 }
+    );
+}
+
+class DisposalFixture {
+    readonly websocket = new RealWebSocketServer({ noServer: true });
+    readonly hanging = new Set<Socket>();
+    private readonly upgrades: Array<() => void> = [];
+    private server?: http.Server;
+    port = 0;
+    attempts = 0;
+    rejectPath: string | undefined;
+    hang = false;
+    onMessage?: (socket: WebSocketClient, data: string) => void;
+
+    async start(): Promise<void> {
+        const server = (this.server = http.createServer());
+        server.on('upgrade', (request, socket: Socket, head) => {
+            this.attempts++;
+            if (this.rejectPath != null && request.url!.startsWith(this.rejectPath)) {
+                socket.end('HTTP/1.1 503 Unavailable\r\nConnection: close\r\n\r\n');
+                return;
+            }
+            const upgrade = () => {
+                if (!socket.destroyed) {
+                    this.websocket.handleUpgrade(request, socket, head, (websocket) => {
+                        websocket.on('message', (data) =>
+                            this.onMessage?.(websocket, String(data))
+                        );
+                    });
+                }
+            };
+            if (this.hang) {
+                this.hanging.add(socket);
+                socket.on('end', () => socket.destroy());
+                socket.on('close', () => this.hanging.delete(socket));
+                socket.resume();
+                this.upgrades.push(upgrade);
+            } else {
+                upgrade();
+            }
+        });
+        await new Promise<void>((resolve) => server.listen(this.port, '127.0.0.1', resolve));
+        this.port = (server.address() as AddressInfo).port;
+    }
+
+    drop(): void {
+        this.websocket.clients.forEach((socket) => socket.terminate());
+    }
+
+    async stopListening(): Promise<void> {
+        const server = this.server;
+        this.server = undefined;
+        await new Promise<void>((resolve) => server?.close(() => resolve()));
+    }
+
+    resume(): void {
+        this.hang = false;
+        this.upgrades.splice(0).forEach((upgrade) => upgrade());
+    }
+
+    async stop(): Promise<void> {
+        this.drop();
+        this.hanging.forEach((socket) => socket.destroy());
+        if (this.server) await this.stopListening();
+    }
+}
+
+function timers(client: WebsocketCommon): Map<WebSocketClient, Set<{ timer?: NodeJS.Timeout }>> {
+    return (client as unknown as { connectionTimers: ReturnType<typeof timers> }).connectionTimers;
+}
+
+async function advanceUntil(condition: () => boolean, limit = 15_000): Promise<void> {
+    for (let elapsed = 0; !condition() && elapsed <= limit; elapsed += 50) {
+        await jest.advanceTimersByTimeAsync(50);
+        await realSleep(2);
+    }
+    expect(condition()).toBe(true);
+}
+
+async function advance(ms: number): Promise<void> {
+    let done = false;
+    setTimeout(() => (done = true), ms);
+    await advanceUntil(() => done, ms + 50);
+}
+
+async function settled<T>(promise: Promise<T>): Promise<T> {
+    let done = false;
+    promise.then(
+        () => (done = true),
+        () => (done = true)
+    );
+    await advanceUntil(() => done);
+    return promise;
+}
+
+const STREAM = 'btcusdt@trade';
+
+async function waitUntilReal(condition: () => boolean, timeout = 2000): Promise<void> {
+    const deadline = Date.now() + timeout;
+    while (!condition() && Date.now() < deadline) await realSleep(10);
+    expect(condition()).toBe(true);
+}
+
+class RenewalClient extends WebsocketStreamsBase {
+    readonly sockets: WebSocketClient[] = [];
+
+    protected createWebSocket(url: string): WebSocketClient {
+        const ws = super.createWebSocket(url);
+        this.sockets.push(ws);
+        return ws;
+    }
+
+    renew(queued = false): void {
+        const connection = this.connectionPool[0];
+        const url = this.getReconnectURL(this.configuration.wsURL!, connection);
+        if (queued) this.enqueueReconnection(connection, url, true);
+        else this.initConnect(url, true, connection);
+    }
+
+    stop(): void {
+        this.connectionPool.forEach((connection) => (connection.closeInitiated = true));
+        for (const ws of this.sockets) {
+            this.clearTimers(ws);
+            ws.on('error', () => {});
+            ws.terminate();
+        }
+    }
+}
+
+class RenewalServer {
+    readonly wss = new RealWebSocketServer({ noServer: true });
+    readonly server = http.createServer();
+    readonly urls: string[] = [];
+    private readonly heldSockets = new Set<Socket>();
+    private readonly heldUpgrades: Array<() => void> = [];
+    next: 'accept' | 'reject' | 'hold' = 'accept';
+
+    constructor() {
+        this.server.on('upgrade', (request, socket: Socket, head) => {
+            this.urls.push(request.url!);
+            const next = this.next;
+            this.next = 'accept';
+            if (next === 'reject') {
+                socket.end(
+                    'HTTP/1.1 503 Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n'
+                );
+                return;
+            }
+            const upgrade = () => {
+                if (!socket.destroyed) this.wss.handleUpgrade(request, socket, head, () => {});
+            };
+            if (next === 'hold') {
+                this.heldSockets.add(socket);
+                this.heldUpgrades.push(upgrade);
+                socket.resume();
+                socket.on('end', () => socket.destroy());
+            } else {
+                upgrade();
+            }
+        });
+    }
+
+    async start(): Promise<string> {
+        await new Promise<void>((resolve) => this.server.listen(0, '127.0.0.1', resolve));
+        return `ws://127.0.0.1:${(this.server.address() as AddressInfo).port}`;
+    }
+
+    release(): void {
+        this.heldUpgrades.splice(0).forEach((upgrade) => upgrade());
+    }
+
+    drop(): void {
+        this.wss.clients.forEach((ws) => ws.terminate());
+    }
+
+    async stop(): Promise<void> {
+        this.drop();
+        this.heldSockets.forEach((socket) => socket.destroy());
+        await new Promise<void>((resolve) => this.server.close(() => resolve()));
+    }
+}
 
 describe('WebsocketCommon', () => {
     let wsCommon: TestWebsocketCommon;
@@ -374,6 +777,13 @@ describe('WebsocketCommon', () => {
             expect(wsCommon['clearTimers']).toHaveBeenCalledWith(mockWs);
             expect(wsCommon['connectionTimers'].get(mockWs)).toBeUndefined();
         });
+
+        it('closes every socket without an uncaught error or remaining process handles', async () => {
+            const result = await runInChildProcess(CLOSE_CONNECTING_SOCKET_SCRIPT);
+
+            expect(result.stderr).toBe('');
+            expect(result.stdout.trim()).toBe('All sockets closed; the process can exit.');
+        }, 15000);
     });
 
     describe('sessionReLogon()', () => {
@@ -1748,6 +2158,374 @@ describe('WebsocketCommon', () => {
             expect(clearTimersSpy).toHaveBeenCalledWith(oldConnection);
         });
     });
+
+    describe('connection disposal (real sockets)', () => {
+        let fixture: DisposalFixture;
+        let clients: WebsocketCommon[];
+
+        beforeEach(async () => {
+            useRealWebSocketClient();
+            fixture = new DisposalFixture();
+            clients = [];
+            await fixture.start();
+            jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+        });
+
+        afterEach(async () => {
+            // Clean up the unpatched implementation too, so failing probes leave no live sockets.
+            for (const client of clients) {
+                client.connectionPool.forEach((connection) => (connection.closeInitiated = true));
+                for (const [socket, records] of timers(client)) {
+                    records.forEach(({ timer }) => clearTimeout(timer));
+                    socket.on('error', () => {});
+                    socket.terminate();
+                }
+                client.connectionPool.forEach((connection) => connection.ws?.terminate());
+            }
+            await fixture.stop();
+            await realSleep(5);
+            jest.useRealTimers();
+            jest.restoreAllMocks();
+            restoreMockedWebSocketClient();
+        });
+
+        function stream(paths: string[] = []): WebsocketStreamsBase {
+            const client = new WebsocketStreamsBase(
+                { wsURL: `ws://127.0.0.1:${fixture.port}`, reconnectDelay: 50 },
+                [],
+                paths
+            );
+            clients.push(client);
+            return client;
+        }
+
+        function api(): WebsocketAPIBase {
+            const client = new WebsocketAPIBase({
+                wsURL: `ws://127.0.0.1:${fixture.port}`,
+                apiKey: 'unused',
+                apiSecret: 'unused',
+                reconnectDelay: 50,
+            });
+            clients.push(client);
+            return client;
+        }
+
+        it.each(['API', 'Streams'])(
+            'disposes an initial %s failure before rejecting',
+            async (kind) => {
+                const client = kind === 'Streams' ? stream() : api();
+                fixture.rejectPath = '/';
+                await expect(settled(client.connect())).rejects.toThrow('503');
+                fixture.rejectPath = undefined;
+                await advance(3000);
+                expect(fixture.websocket.clients.size).toBe(0);
+                expect(timers(client).size).toBe(0);
+            }
+        );
+
+        it('disposes all routes after a partially successful initial connection', async () => {
+            const client = stream(['market', 'public', 'private']);
+            fixture.rejectPath = '/public';
+            await expect(settled(client.connect())).rejects.toThrow('503');
+            await advance(3000);
+            expect(fixture.websocket.clients.size).toBe(0);
+            expect(timers(client).size).toBe(0);
+        });
+
+        it.each(['API', 'Streams'])(
+            'disposes an initial %s handshake that times out',
+            async (kind) => {
+                const client = kind === 'Streams' ? stream() : api();
+                fixture.hang = true;
+                await expect(settled(client.connect())).rejects.toThrow(
+                    'Websocket connection timed out'
+                );
+                fixture.resume();
+                await advance(3000);
+                expect(fixture.websocket.clients.size).toBe(0);
+                expect(timers(client).size).toBe(0);
+            }
+        );
+
+        it('cancels offline retries, including reconnects already waiting in the queue', async () => {
+            const client = stream(['market', 'public', 'private']);
+            await settled(client.connect());
+            fixture.drop();
+            await fixture.stopListening();
+            await advance(200);
+            await settled(client.disconnect());
+            const attempts = fixture.attempts;
+            await fixture.start();
+            await advance(4000);
+            expect(fixture.websocket.clients.size).toBe(0);
+            expect(fixture.attempts).toBe(attempts);
+            expect(timers(client).size).toBe(0);
+        });
+
+        it('disposes a renewal socket that is still handshaking outside the pool', async () => {
+            const client = stream();
+            await settled(client.connect());
+            fixture.hang = true;
+            await jest.advanceTimersByTimeAsync(23 * 60 * 60 * 1000);
+            await advanceUntil(() => fixture.hanging.size === 1);
+            await settled(client.disconnect());
+            await advanceUntil(() => fixture.hanging.size === 0, 2000);
+            expect(timers(client).size).toBe(0);
+            fixture.resume();
+            await advance(3000);
+            expect(fixture.websocket.clients.size).toBe(0);
+        });
+
+        it('continues recovery until the owner explicitly disconnects', async () => {
+            const client = stream();
+            await settled(client.connect());
+            fixture.drop();
+            await advanceUntil(() => fixture.websocket.clients.size === 0);
+            await advanceUntil(() => fixture.websocket.clients.size === 1);
+            await settled(client.disconnect());
+            await advance(3000);
+            expect(fixture.websocket.clients.size).toBe(0);
+        });
+
+        it('lets an active API request finish while repeated disconnects await cleanup', async () => {
+            const client = api();
+            await settled(client.connect());
+            let reply: (() => void) | undefined;
+            fixture.onMessage = (socket, data) => {
+                const { id } = JSON.parse(data) as { id: string };
+                reply = () => socket.send(JSON.stringify({ id, result: { serverTime: 123 } }));
+            };
+            const response = client.sendMessage<{ serverTime: number }>('time');
+            await advanceUntil(() => reply != null);
+            let disconnected = false;
+            const disconnect = client.disconnect().then(() => (disconnected = true));
+            let disconnectedAgain = false;
+            const repeated = client.disconnect().then(() => (disconnectedAgain = true));
+            await advance(500);
+            expect(disconnected).toBe(false);
+            expect(disconnectedAgain).toBe(false);
+            expect(fixture.websocket.clients.size).toBe(1);
+            reply!();
+            await expect(settled(response)).resolves.toEqual({ data: { serverTime: 123 } });
+            await settled(disconnect);
+            await repeated;
+            await advanceUntil(() => fixture.websocket.clients.size === 0);
+            expect(timers(client).size).toBe(0);
+        });
+
+        it('waits for base disposal before the streams disconnect promise resolves', async () => {
+            let finish: (() => void) | undefined;
+            jest.spyOn(WebsocketCommon.prototype, 'disconnect').mockImplementation(
+                () => new Promise<void>((resolve) => (finish = resolve))
+            );
+            const client = stream();
+            let disconnected = false;
+            const disconnect = client.disconnect().then(() => (disconnected = true));
+            await Promise.resolve();
+            await Promise.resolve();
+            expect(disconnected).toBe(false);
+            finish!();
+            await disconnect;
+            expect(disconnected).toBe(true);
+        });
+
+        it('rejects an immediate API connect after disposing an opening handshake', async () => {
+            const client = api();
+            fixture.hang = true;
+            const opening = client.connect().catch((error: Error) => error);
+            await advanceUntil(() => fixture.hanging.size === 1);
+            await client.disconnect();
+            await expect(client.connect()).rejects.toThrow('Websocket connection is closed.');
+            await expect(settled(opening)).resolves.toBeInstanceOf(Error);
+            fixture.resume();
+            await advance(3000);
+            expect(fixture.websocket.clients.size).toBe(0);
+        });
+
+        it.each(['handshaking', 'closed'])(
+            'finishes an original socket request while its replacement is %s',
+            async (state) => {
+                const client = api();
+                await settled(client.connect());
+                const original = Array.from(fixture.websocket.clients)[0];
+                let reply: (() => void) | undefined;
+                fixture.onMessage = (socket, data) => {
+                    const { id } = JSON.parse(data) as { id: string };
+                    reply = () => socket.send(JSON.stringify({ id, result: { serverTime: 123 } }));
+                };
+                const response = client.sendMessage<{ serverTime: number }>('time');
+                response.catch(() => {});
+                await advanceUntil(() => reply != null);
+                fixture.hang = state === 'handshaking';
+                original.send(JSON.stringify({ event: { e: 'serverShutdown' } }));
+                if (state === 'handshaking') {
+                    await advanceUntil(() => fixture.hanging.size === 1);
+                } else {
+                    await advanceUntil(() => fixture.websocket.clients.size === 2);
+                    const replacement = Array.from(fixture.websocket.clients).find(
+                        (socket) => socket !== original
+                    )!;
+                    replacement.terminate();
+                    await advanceUntil(
+                        () => client.connectionPool[0].ws?.readyState === WebSocketClient.CLOSED
+                    );
+                }
+                let disconnected = false;
+                const disconnect = client.disconnect().then(() => (disconnected = true));
+                await advance(250);
+                expect(disconnected).toBe(false);
+                reply!();
+                await expect(settled(response)).resolves.toEqual({ data: { serverTime: 123 } });
+                await settled(disconnect);
+                await advanceUntil(() => fixture.websocket.clients.size === 0);
+                expect(timers(client).size).toBe(0);
+            }
+        );
+    });
+
+    describe('renewal recovery (real sockets)', () => {
+        let server: RenewalServer;
+        let client: RenewalClient;
+
+        beforeEach(async () => {
+            jest.useRealTimers();
+            useRealWebSocketClient();
+            server = new RenewalServer();
+            client = new RenewalClient({ wsURL: await server.start(), reconnectDelay: 40 });
+            await client.connect();
+            client.subscribe(STREAM);
+        });
+
+        afterEach(async () => {
+            client.stop();
+            await server.stop();
+            // A reconnect's queue can still be finishing its one-second throttle wait.
+            await realSleep(1100);
+            jest.restoreAllMocks();
+            restoreMockedWebSocketClient();
+        });
+
+        it('reconnects an active renewed socket with its streams', async () => {
+            const initial = client.connectionPool[0].ws;
+            const message = jest.fn();
+            client.streamCallbackMap.set(STREAM, new Set([message]));
+            client.renew();
+            await waitUntilReal(() => client.connectionPool[0].ws !== initial);
+            await waitUntilReal(() => server.wss.clients.size === 1);
+
+            server.drop();
+            await waitUntilReal(() => server.urls.length === 3 && server.wss.clients.size === 1);
+            expect(server.urls[2]).toContain(`streams=${STREAM}`);
+            server.wss.clients.forEach((ws) =>
+                ws.send(JSON.stringify({ stream: STREAM, data: { p: '1' } }))
+            );
+            await waitUntilReal(() => message.mock.calls.length === 1);
+            expect(client.isConnected()).toBe(true);
+        });
+
+        it('recovers the original connection after a failed renewal', async () => {
+            const original = client.connectionPool[0].ws;
+            server.next = 'reject';
+            client.renew();
+            const failed = client.sockets[1];
+            await waitUntilReal(() => failed.readyState === WebSocketClient.CLOSED);
+
+            expect(client.connectionPool[0].renewalPending).toBe(false);
+            expect(client.connectionPool[0].ws).toBe(original);
+            expect(client.isConnected()).toBe(true);
+
+            server.drop();
+            await waitUntilReal(() => server.urls.length === 3 && server.wss.clients.size === 1);
+            await realSleep(1200);
+            expect(client.isConnected()).toBe(true);
+            expect(server.wss.clients.size).toBe(1);
+        });
+
+        it('does not reconnect a retired socket or mark its replacement as reconnecting', async () => {
+            const original = client.connectionPool[0].ws!;
+            client.renew();
+            await waitUntilReal(() => client.connectionPool[0].ws !== original);
+
+            original.terminate();
+            await realSleep(150);
+
+            expect(server.urls).toHaveLength(2);
+            expect(client.isConnected()).toBe(true);
+            expect(client.connectionPool[0].reconnectionPending).toBe(false);
+        });
+
+        it('cancels an opening renewal when reconnecting supersedes it', async () => {
+            server.next = 'hold';
+            client.renew();
+            const superseded = client.sockets[1];
+            await waitUntilReal(() => server.urls.length === 2);
+
+            server.drop();
+            await waitUntilReal(() => server.urls.length === 3 && server.wss.clients.size === 1);
+            expect(superseded.readyState).toBe(WebSocketClient.CLOSED);
+            const active = client.connectionPool[0].ws;
+
+            server.release();
+            await realSleep(1200);
+            expect(client.connectionPool[0].ws).toBe(active);
+            expect(client.isConnected()).toBe(true);
+            expect(server.wss.clients.size).toBe(1);
+        });
+
+        it('does not run an old reconnect timer when its pending renewal opens first', async () => {
+            const close = jest.spyOn(
+                client as unknown as {
+                    closeConnectionGracefully: (
+                        ws: WebSocketClient,
+                        connection: WebsocketConnection
+                    ) => Promise<void>;
+                },
+                'closeConnectionGracefully'
+            );
+            server.next = 'hold';
+            client.renew();
+            await waitUntilReal(() => server.urls.length === 2);
+            const original = client.connectionPool[0].ws!;
+
+            server.drop();
+            await waitUntilReal(() => original.readyState === WebSocketClient.CLOSED);
+            server.release();
+            await waitUntilReal(() => client.connectionPool[0].ws !== original);
+            await realSleep(150);
+
+            expect(server.urls).toHaveLength(2);
+            expect(client.isConnected()).toBe(true);
+            expect(client.connectionPool[0].reconnectionPending).toBe(false);
+            let closed = false;
+            (close.mock.results[0].value as Promise<void>).then(() => {
+                closed = true;
+            });
+            await waitUntilReal(() => closed);
+        });
+
+        it('adopts a renewal after an old reconnect is already queued and recovers its later close', async () => {
+            server.next = 'hold';
+            client.renew(true);
+            await waitUntilReal(() => server.urls.length === 2);
+            const original = client.connectionPool[0].ws!;
+
+            server.drop();
+            await waitUntilReal(() => client.connectionPool[0].reconnectionPending);
+            server.release();
+            await waitUntilReal(() => client.connectionPool[0].ws !== original);
+            expect(client.isConnected()).toBe(true);
+            await realSleep(1200);
+            expect(client.isConnected()).toBe(true);
+            expect(server.urls).toHaveLength(2);
+
+            const renewed = client.connectionPool[0].ws;
+            server.drop();
+            await waitUntilReal(() => server.urls.length === 3 && client.isConnected());
+            expect(client.connectionPool[0].ws).not.toBe(renewed);
+            expect(server.urls[2]).toContain(`streams=${STREAM}`);
+            expect(server.wss.clients.size).toBe(1);
+        });
+    });
 });
 
 describe('WebsocketAPIBase', () => {
@@ -1781,6 +2559,7 @@ describe('WebsocketAPIBase', () => {
                 id: 'test-id1',
                 ws: Object.assign(new EventEmitter(), {
                     close: jest.fn(),
+                    terminate: jest.fn(),
                     ping: jest.fn(),
                     pong: jest.fn(),
                     send: jest.fn((data: string | Buffer, cb?: (err?: Error) => void) => {
@@ -1798,6 +2577,7 @@ describe('WebsocketAPIBase', () => {
                 id: 'test-id2',
                 ws: Object.assign(new EventEmitter(), {
                     close: jest.fn(),
+                    terminate: jest.fn(),
                     ping: jest.fn(),
                     pong: jest.fn(),
                     send: jest.fn((data: string | Buffer, cb?: (err?: Error) => void) => {
@@ -1815,6 +2595,7 @@ describe('WebsocketAPIBase', () => {
                 id: 'test-id3',
                 ws: Object.assign(new EventEmitter(), {
                     close: jest.fn(),
+                    terminate: jest.fn(),
                     ping: jest.fn(),
                     pong: jest.fn(),
                     send: jest.fn((data: string | Buffer, cb?: (err?: Error) => void) => {
@@ -3475,6 +4256,10 @@ describe('WebsocketStreamsBase', () => {
     });
 
     describe('onOpen()', () => {
+        beforeEach(() => {
+            connectionPool[0].ws = createMockWebSocket(WebSocketClient.OPEN);
+        });
+
         it('should process pending subscriptions when the connection opens', () => {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             jest.spyOn(wsStreams as any, 'processPendingSubscriptions');
@@ -3509,6 +4294,17 @@ describe('WebsocketStreamsBase', () => {
                 connectionPool[0]
             );
         });
+
+        it.each(['deliver', 'disconnect', 'unsubscribe'])(
+            'handles %s from the reconnect open event without an uncaught error or remaining handles',
+            async (mode) => {
+                const result = await runInChildProcess(QUEUED_SUBSCRIPTION_SCRIPT, mode);
+
+                expect(result.stderr).toBe('');
+                expect(result.stdout.trim()).toBe(`Queued subscription ${mode} completed.`);
+            },
+            15000
+        );
     });
 
     describe('streamKey()', () => {
