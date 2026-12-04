@@ -15,7 +15,11 @@ import { jest, expect, beforeEach, describe, it } from '@jest/globals';
 import { JSONParse, JSONStringify } from 'json-with-bigint';
 import { ConfigurationRestAPI, type RestApiResponse } from '@binance/common';
 
-import { AccountApi, QueryCrossIsolatedMarginCapitalFlowTypeEnum } from '../../../src/rest-api';
+import {
+    AccountApi,
+    QueryCrossIsolatedMarginCapitalFlowTypeEnum,
+    QueryCrossIsolatedMarginCapitalFlowV2TypeEnum,
+} from '../../../src/rest-api';
 import {
     AdjustCrossMarginMaxLeverageRequest,
     DisableIsolatedMarginAccountRequest,
@@ -23,6 +27,7 @@ import {
     GetBnbBurnStatusRequest,
     GetSummaryOfMarginAccountRequest,
     QueryCrossIsolatedMarginCapitalFlowRequest,
+    QueryCrossIsolatedMarginCapitalFlowV2Request,
     QueryCrossMarginAccountDetailsRequest,
     QueryCrossMarginFeeDataRequest,
     QueryEnabledIsolatedMarginAccountLimitRequest,
@@ -36,6 +41,7 @@ import type {
     GetBnbBurnStatusResponse,
     GetSummaryOfMarginAccountResponse,
     QueryCrossIsolatedMarginCapitalFlowResponse,
+    QueryCrossIsolatedMarginCapitalFlowV2Response,
     QueryCrossMarginAccountDetailsResponse,
     QueryCrossMarginFeeDataResponse,
     QueryEnabledIsolatedMarginAccountLimitResponse,
@@ -506,6 +512,98 @@ describe('AccountApi', () => {
                 .spyOn(client, 'queryCrossIsolatedMarginCapitalFlow')
                 .mockRejectedValueOnce(mockError);
             await expect(client.queryCrossIsolatedMarginCapitalFlow()).rejects.toThrow(
+                'ResponseError'
+            );
+            spy.mockRestore();
+        });
+    });
+
+    describe('queryCrossIsolatedMarginCapitalFlowV2()', () => {
+        it('should execute queryCrossIsolatedMarginCapitalFlowV2() successfully with required parameters only', async () => {
+            mockResponse = JSONParse(
+                JSONStringify([
+                    {
+                        id: 123456,
+                        tranId: 123123,
+                        timestamp: 1691116657000,
+                        asset: 'USDT',
+                        symbol: 'BTCUSDT',
+                        type: 'BORROW',
+                        amount: '101',
+                        note: 'INSTITUTIONAL_LOAN_TRANSFER',
+                    },
+                ])
+            );
+
+            const spy = jest.spyOn(client, 'queryCrossIsolatedMarginCapitalFlowV2').mockReturnValue(
+                Promise.resolve({
+                    data: () => Promise.resolve(mockResponse),
+                    status: 200,
+                    headers: {},
+                    rateLimits: [],
+                } as RestApiResponse<QueryCrossIsolatedMarginCapitalFlowV2Response>)
+            );
+            const response = await client.queryCrossIsolatedMarginCapitalFlowV2();
+            expect(response).toBeDefined();
+            await expect(response.data()).resolves.toBe(mockResponse);
+            spy.mockRestore();
+        });
+
+        it('should execute queryCrossIsolatedMarginCapitalFlowV2() successfully with optional parameters', async () => {
+            const params: QueryCrossIsolatedMarginCapitalFlowV2Request = {
+                asset: 'USDT',
+                symbol: 'BTCUSDT',
+                type: QueryCrossIsolatedMarginCapitalFlowV2TypeEnum.TRANSFER,
+                startTime: 1623319461670,
+                endTime: 1641782889000,
+                fromId: 1,
+                limit: 500,
+                recvWindow: 5000,
+            };
+
+            mockResponse = JSONParse(
+                JSONStringify([
+                    {
+                        id: 123456,
+                        tranId: 123123,
+                        timestamp: 1691116657000,
+                        asset: 'USDT',
+                        symbol: 'BTCUSDT',
+                        type: 'BORROW',
+                        amount: '101',
+                        note: 'INSTITUTIONAL_LOAN_TRANSFER',
+                    },
+                ])
+            );
+
+            const spy = jest.spyOn(client, 'queryCrossIsolatedMarginCapitalFlowV2').mockReturnValue(
+                Promise.resolve({
+                    data: () => Promise.resolve(mockResponse),
+                    status: 200,
+                    headers: {},
+                    rateLimits: [],
+                } as RestApiResponse<QueryCrossIsolatedMarginCapitalFlowV2Response>)
+            );
+            const response = await client.queryCrossIsolatedMarginCapitalFlowV2(params);
+            expect(response).toBeDefined();
+            await expect(response.data()).resolves.toBe(mockResponse);
+            spy.mockRestore();
+        });
+
+        it('should throw an error when server is returning an error', async () => {
+            const errorResponse = {
+                code: -1111,
+                msg: 'Server Error',
+            };
+
+            const mockError = new Error('ResponseError') as Error & {
+                response?: { status: number; data: unknown };
+            };
+            mockError.response = { status: 400, data: errorResponse };
+            const spy = jest
+                .spyOn(client, 'queryCrossIsolatedMarginCapitalFlowV2')
+                .mockRejectedValueOnce(mockError);
+            await expect(client.queryCrossIsolatedMarginCapitalFlowV2()).rejects.toThrow(
                 'ResponseError'
             );
             spy.mockRestore();

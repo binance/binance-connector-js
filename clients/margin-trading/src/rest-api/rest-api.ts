@@ -26,6 +26,7 @@ import type {
     GetBnbBurnStatusRequest,
     GetSummaryOfMarginAccountRequest,
     QueryCrossIsolatedMarginCapitalFlowRequest,
+    QueryCrossIsolatedMarginCapitalFlowV2Request,
     QueryCrossMarginAccountDetailsRequest,
     QueryCrossMarginFeeDataRequest,
     QueryEnabledIsolatedMarginAccountLimitRequest,
@@ -96,6 +97,7 @@ import type {
     GetBnbBurnStatusResponse,
     GetSummaryOfMarginAccountResponse,
     QueryCrossIsolatedMarginCapitalFlowResponse,
+    QueryCrossIsolatedMarginCapitalFlowV2Response,
     QueryCrossMarginAccountDetailsResponse,
     QueryCrossMarginFeeDataResponse,
     QueryEnabledIsolatedMarginAccountLimitResponse,
@@ -336,7 +338,7 @@ export class RestAPI {
     }
 
     /**
-     * Query Cross Isolated Margin Capital Flow
+     * Query Cross Isolated Margin Capital Flow. This endpoint will be deprecated at a later date (date TBD). Please migrate to `GET /sapi/v2/margin/capital-flow`.
      *
      * Weight(IP): 100
      *
@@ -376,6 +378,51 @@ export class RestAPI {
         requestParameters: QueryCrossIsolatedMarginCapitalFlowRequest = {}
     ): Promise<RestApiResponse<QueryCrossIsolatedMarginCapitalFlowResponse>> {
         return this.accountApi.queryCrossIsolatedMarginCapitalFlow(requestParameters);
+    }
+
+    /**
+     * Query Cross Isolated Margin Capital Flow. The request parameters and the response fields are the same as `GET /sapi/v1/margin/capital-flow`, and the response is sorted by `timestamp` in descending order. `v1` will be deprecated at a later date (date TBD); please migrate to `v2`.
+     *
+     * Weight(IP): 100
+     *
+     * Security Type: USER_DATA
+     *
+     * Notes:
+     * - Only supports querying the data of the last 90 days
+     *
+     * - The time between startTime and endTime cannot be longer than 7 days.
+     *
+     * - If both startTime and endTime are omitted, the most recent 7 days are
+     * queried (endTime defaults to the current time, and startTime to the
+     * current time minus 7 days).
+     *
+     * - If startTime is provided without endTime, endTime defaults to
+     * startTime plus 7 days.
+     *
+     * - If endTime is provided without startTime, startTime defaults to
+     * endTime minus 7 days.
+     *
+     * - If fromId is set, the data with id > fromId within the queried time
+     * range will be returned. Otherwise the latest data within that range will
+     * be returned. fromId does not extend the time range; to retrieve older
+     * records, move startTime and endTime backwards in windows of up to 7
+     * days.
+     *
+     * - To query isolated data, Symbol needs to be entered.
+     *
+     * - The response is sorted by `timestamp` in descending order.
+     *
+     * @summary Query Cross Isolated Margin Capital Flow V2 (USER_DATA)
+     * @param {QueryCrossIsolatedMarginCapitalFlowV2Request} requestParameters Request parameters.
+     *
+     * @returns {Promise<RestApiResponse<QueryCrossIsolatedMarginCapitalFlowV2Response>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @see {@link https://developers.binance.com/en/docs/catalog/core-trading-margin-trading/api/rest-api/account#query-cross-isolated-margin-capital-flow-v2 Binance API Documentation}
+     */
+    queryCrossIsolatedMarginCapitalFlowV2(
+        requestParameters: QueryCrossIsolatedMarginCapitalFlowV2Request = {}
+    ): Promise<RestApiResponse<QueryCrossIsolatedMarginCapitalFlowV2Response>> {
+        return this.accountApi.queryCrossIsolatedMarginCapitalFlowV2(requestParameters);
     }
 
     /**

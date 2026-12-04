@@ -25,6 +25,7 @@ import type {
     GetBnbBurnStatusResponse,
     GetSummaryOfMarginAccountResponse,
     QueryCrossIsolatedMarginCapitalFlowResponse,
+    QueryCrossIsolatedMarginCapitalFlowV2Response,
     QueryCrossMarginAccountDetailsResponse,
     QueryCrossMarginFeeDataResponse,
     QueryEnabledIsolatedMarginAccountLimitResponse,
@@ -231,7 +232,7 @@ const AccountApiAxiosParamCreator = function (configuration: ConfigurationRestAP
             };
         },
         /**
-         * Query Cross Isolated Margin Capital Flow
+         * Query Cross Isolated Margin Capital Flow. This endpoint will be deprecated at a later date (date TBD). Please migrate to `GET /sapi/v2/margin/capital-flow`.
          *
          * Weight(IP): 100
          *
@@ -316,6 +317,101 @@ const AccountApiAxiosParamCreator = function (configuration: ConfigurationRestAP
 
             return {
                 endpoint: '/sapi/v1/margin/capital-flow',
+                method: 'GET',
+                queryParams: localVarQueryParameter,
+                bodyParams: localVarBodyParameter,
+                headerParams: localVarHeaderParameter,
+                timeUnit: _timeUnit,
+            };
+        },
+        /**
+         * Query Cross Isolated Margin Capital Flow. The request parameters and the response fields are the same as `GET /sapi/v1/margin/capital-flow`, and the response is sorted by `timestamp` in descending order. `v1` will be deprecated at a later date (date TBD); please migrate to `v2`.
+         *
+         * Weight(IP): 100
+         *
+         * Security Type: USER_DATA
+         *
+         * Notes:
+         * - Only supports querying the data of the last 90 days
+         *
+         * - The time between startTime and endTime cannot be longer than 7 days.
+         *
+         * - If both startTime and endTime are omitted, the most recent 7 days are
+         * queried (endTime defaults to the current time, and startTime to the
+         * current time minus 7 days).
+         *
+         * - If startTime is provided without endTime, endTime defaults to
+         * startTime plus 7 days.
+         *
+         * - If endTime is provided without startTime, startTime defaults to
+         * endTime minus 7 days.
+         *
+         * - If fromId is set, the data with id > fromId within the queried time
+         * range will be returned. Otherwise the latest data within that range will
+         * be returned. fromId does not extend the time range; to retrieve older
+         * records, move startTime and endTime backwards in windows of up to 7
+         * days.
+         *
+         * - To query isolated data, Symbol needs to be entered.
+         *
+         * - The response is sorted by `timestamp` in descending order.
+         *
+         * @summary Query Cross Isolated Margin Capital Flow V2 (USER_DATA)
+         * @param {string} [asset]
+         * @param {string} [symbol] Mandatory for Isolated data
+         * @param {QueryCrossIsolatedMarginCapitalFlowV2TypeEnum} [type]
+         * @param {number | bigint} [startTime]
+         * @param {number | bigint} [endTime]
+         * @param {number | bigint} [fromId]
+         * @param {number | bigint} [limit]
+         * @param {number | bigint} [recvWindow]
+         *
+         * @throws {RequiredError}
+         */
+        queryCrossIsolatedMarginCapitalFlowV2: async (
+            asset?: string,
+            symbol?: string,
+            type?: QueryCrossIsolatedMarginCapitalFlowV2TypeEnum,
+            startTime?: number | bigint,
+            endTime?: number | bigint,
+            fromId?: number | bigint,
+            limit?: number | bigint,
+            recvWindow?: number | bigint
+        ): Promise<RequestArgs> => {
+            const localVarQueryParameter: Record<string, unknown> = {};
+            const localVarBodyParameter: Record<string, unknown> = {};
+            const localVarHeaderParameter: Record<string, unknown> = {};
+
+            if (asset !== undefined && asset !== null) {
+                localVarQueryParameter['asset'] = asset;
+            }
+            if (symbol !== undefined && symbol !== null) {
+                localVarQueryParameter['symbol'] = symbol;
+            }
+            if (type !== undefined && type !== null) {
+                localVarQueryParameter['type'] = type;
+            }
+            if (startTime !== undefined && startTime !== null) {
+                localVarQueryParameter['startTime'] = startTime;
+            }
+            if (endTime !== undefined && endTime !== null) {
+                localVarQueryParameter['endTime'] = endTime;
+            }
+            if (fromId !== undefined && fromId !== null) {
+                localVarQueryParameter['fromId'] = fromId;
+            }
+            if (limit !== undefined && limit !== null) {
+                localVarQueryParameter['limit'] = limit;
+            }
+            if (recvWindow !== undefined && recvWindow !== null) {
+                localVarQueryParameter['recvWindow'] = recvWindow;
+            }
+
+            let _timeUnit: TimeUnit | undefined;
+            if ('timeUnit' in configuration) _timeUnit = configuration.timeUnit as TimeUnit;
+
+            return {
+                endpoint: '/sapi/v2/margin/capital-flow',
                 method: 'GET',
                 queryParams: localVarQueryParameter,
                 bodyParams: localVarBodyParameter,
@@ -621,7 +717,7 @@ export interface AccountApiInterface {
         requestParameters?: GetSummaryOfMarginAccountRequest
     ): Promise<RestApiResponse<GetSummaryOfMarginAccountResponse>>;
     /**
-     * Query Cross Isolated Margin Capital Flow
+     * Query Cross Isolated Margin Capital Flow. This endpoint will be deprecated at a later date (date TBD). Please migrate to `GET /sapi/v2/margin/capital-flow`.
      *
      * Weight(IP): 100
      *
@@ -659,6 +755,47 @@ export interface AccountApiInterface {
     queryCrossIsolatedMarginCapitalFlow(
         requestParameters?: QueryCrossIsolatedMarginCapitalFlowRequest
     ): Promise<RestApiResponse<QueryCrossIsolatedMarginCapitalFlowResponse>>;
+    /**
+     * Query Cross Isolated Margin Capital Flow. The request parameters and the response fields are the same as `GET /sapi/v1/margin/capital-flow`, and the response is sorted by `timestamp` in descending order. `v1` will be deprecated at a later date (date TBD); please migrate to `v2`.
+     *
+     * Weight(IP): 100
+     *
+     * Security Type: USER_DATA
+     *
+     * Notes:
+     * - Only supports querying the data of the last 90 days
+     *
+     * - The time between startTime and endTime cannot be longer than 7 days.
+     *
+     * - If both startTime and endTime are omitted, the most recent 7 days are
+     * queried (endTime defaults to the current time, and startTime to the
+     * current time minus 7 days).
+     *
+     * - If startTime is provided without endTime, endTime defaults to
+     * startTime plus 7 days.
+     *
+     * - If endTime is provided without startTime, startTime defaults to
+     * endTime minus 7 days.
+     *
+     * - If fromId is set, the data with id > fromId within the queried time
+     * range will be returned. Otherwise the latest data within that range will
+     * be returned. fromId does not extend the time range; to retrieve older
+     * records, move startTime and endTime backwards in windows of up to 7
+     * days.
+     *
+     * - To query isolated data, Symbol needs to be entered.
+     *
+     * - The response is sorted by `timestamp` in descending order.
+     *
+     * @summary Query Cross Isolated Margin Capital Flow V2 (USER_DATA)
+     * @param {QueryCrossIsolatedMarginCapitalFlowV2Request} requestParameters Request parameters.
+     *
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof AccountApiInterface
+     */
+    queryCrossIsolatedMarginCapitalFlowV2(
+        requestParameters?: QueryCrossIsolatedMarginCapitalFlowV2Request
+    ): Promise<RestApiResponse<QueryCrossIsolatedMarginCapitalFlowV2Response>>;
     /**
      * Query Cross Margin Account Details
      *
@@ -884,6 +1021,68 @@ export interface QueryCrossIsolatedMarginCapitalFlowRequest {
      *
      * @type {number | bigint}
      * @memberof AccountApiQueryCrossIsolatedMarginCapitalFlow
+     */
+    readonly recvWindow?: number | bigint;
+}
+
+/**
+ * Request parameters for queryCrossIsolatedMarginCapitalFlowV2 operation in AccountApi.
+ * @interface QueryCrossIsolatedMarginCapitalFlowV2Request
+ */
+export interface QueryCrossIsolatedMarginCapitalFlowV2Request {
+    /**
+     *
+     * @type {string}
+     * @memberof AccountApiQueryCrossIsolatedMarginCapitalFlowV2
+     */
+    readonly asset?: string;
+
+    /**
+     * Mandatory for Isolated data
+     * @type {string}
+     * @memberof AccountApiQueryCrossIsolatedMarginCapitalFlowV2
+     */
+    readonly symbol?: string;
+
+    /**
+     *
+     * @type {'TRANSFER' | 'BORROW' | 'REPAY' | 'BUY_INCOME' | 'BUY_EXPENSE' | 'SELL_INCOME' | 'SELL_EXPENSE' | 'TRADING_COMMISSION' | 'BUY_LIQUIDATION' | 'SELL_LIQUIDATION' | 'REPAY_LIQUIDATION' | 'OTHER_LIQUIDATION' | 'LIQUIDATION_FEE' | 'SMALL_BALANCE_CONVERT' | 'COMMISSION_RETURN' | 'SMALL_CONVERT'}
+     * @memberof AccountApiQueryCrossIsolatedMarginCapitalFlowV2
+     */
+    readonly type?: QueryCrossIsolatedMarginCapitalFlowV2TypeEnum;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof AccountApiQueryCrossIsolatedMarginCapitalFlowV2
+     */
+    readonly startTime?: number | bigint;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof AccountApiQueryCrossIsolatedMarginCapitalFlowV2
+     */
+    readonly endTime?: number | bigint;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof AccountApiQueryCrossIsolatedMarginCapitalFlowV2
+     */
+    readonly fromId?: number | bigint;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof AccountApiQueryCrossIsolatedMarginCapitalFlowV2
+     */
+    readonly limit?: number | bigint;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof AccountApiQueryCrossIsolatedMarginCapitalFlowV2
      */
     readonly recvWindow?: number | bigint;
 }
@@ -1167,7 +1366,7 @@ export class AccountApi implements AccountApiInterface {
     }
 
     /**
-     * Query Cross Isolated Margin Capital Flow
+     * Query Cross Isolated Margin Capital Flow. This endpoint will be deprecated at a later date (date TBD). Please migrate to `GET /sapi/v2/margin/capital-flow`.
      *
      * Weight(IP): 100
      *
@@ -1218,6 +1417,71 @@ export class AccountApi implements AccountApiInterface {
                 requestParameters?.recvWindow
             );
         return sendRequest<QueryCrossIsolatedMarginCapitalFlowResponse>(
+            this.configuration,
+            localVarAxiosArgs.endpoint,
+            localVarAxiosArgs.method,
+            localVarAxiosArgs.queryParams,
+            localVarAxiosArgs.bodyParams,
+            localVarAxiosArgs.headerParams,
+            localVarAxiosArgs?.timeUnit,
+            { isSigned: true }
+        );
+    }
+
+    /**
+     * Query Cross Isolated Margin Capital Flow. The request parameters and the response fields are the same as `GET /sapi/v1/margin/capital-flow`, and the response is sorted by `timestamp` in descending order. `v1` will be deprecated at a later date (date TBD); please migrate to `v2`.
+     *
+     * Weight(IP): 100
+     *
+     * Security Type: USER_DATA
+     *
+     * Notes:
+     * - Only supports querying the data of the last 90 days
+     *
+     * - The time between startTime and endTime cannot be longer than 7 days.
+     *
+     * - If both startTime and endTime are omitted, the most recent 7 days are
+     * queried (endTime defaults to the current time, and startTime to the
+     * current time minus 7 days).
+     *
+     * - If startTime is provided without endTime, endTime defaults to
+     * startTime plus 7 days.
+     *
+     * - If endTime is provided without startTime, startTime defaults to
+     * endTime minus 7 days.
+     *
+     * - If fromId is set, the data with id > fromId within the queried time
+     * range will be returned. Otherwise the latest data within that range will
+     * be returned. fromId does not extend the time range; to retrieve older
+     * records, move startTime and endTime backwards in windows of up to 7
+     * days.
+     *
+     * - To query isolated data, Symbol needs to be entered.
+     *
+     * - The response is sorted by `timestamp` in descending order.
+     *
+     * @summary Query Cross Isolated Margin Capital Flow V2 (USER_DATA)
+     * @param {QueryCrossIsolatedMarginCapitalFlowV2Request} requestParameters Request parameters.
+     * @returns {Promise<RestApiResponse<QueryCrossIsolatedMarginCapitalFlowV2Response>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof AccountApi
+     * @see {@link https://developers.binance.com/en/docs/catalog/core-trading-margin-trading/api/rest-api/account#query-cross-isolated-margin-capital-flow-v2 Binance API Documentation}
+     */
+    public async queryCrossIsolatedMarginCapitalFlowV2(
+        requestParameters: QueryCrossIsolatedMarginCapitalFlowV2Request = {}
+    ): Promise<RestApiResponse<QueryCrossIsolatedMarginCapitalFlowV2Response>> {
+        const localVarAxiosArgs =
+            await this.localVarAxiosParamCreator.queryCrossIsolatedMarginCapitalFlowV2(
+                requestParameters?.asset,
+                requestParameters?.symbol,
+                requestParameters?.type,
+                requestParameters?.startTime,
+                requestParameters?.endTime,
+                requestParameters?.fromId,
+                requestParameters?.limit,
+                requestParameters?.recvWindow
+            );
+        return sendRequest<QueryCrossIsolatedMarginCapitalFlowV2Response>(
             this.configuration,
             localVarAxiosArgs.endpoint,
             localVarAxiosArgs.method,
@@ -1405,6 +1669,25 @@ export class AccountApi implements AccountApiInterface {
 }
 
 export enum QueryCrossIsolatedMarginCapitalFlowTypeEnum {
+    TRANSFER = 'TRANSFER',
+    BORROW = 'BORROW',
+    REPAY = 'REPAY',
+    BUY_INCOME = 'BUY_INCOME',
+    BUY_EXPENSE = 'BUY_EXPENSE',
+    SELL_INCOME = 'SELL_INCOME',
+    SELL_EXPENSE = 'SELL_EXPENSE',
+    TRADING_COMMISSION = 'TRADING_COMMISSION',
+    BUY_LIQUIDATION = 'BUY_LIQUIDATION',
+    SELL_LIQUIDATION = 'SELL_LIQUIDATION',
+    REPAY_LIQUIDATION = 'REPAY_LIQUIDATION',
+    OTHER_LIQUIDATION = 'OTHER_LIQUIDATION',
+    LIQUIDATION_FEE = 'LIQUIDATION_FEE',
+    SMALL_BALANCE_CONVERT = 'SMALL_BALANCE_CONVERT',
+    COMMISSION_RETURN = 'COMMISSION_RETURN',
+    SMALL_CONVERT = 'SMALL_CONVERT',
+}
+
+export enum QueryCrossIsolatedMarginCapitalFlowV2TypeEnum {
     TRANSFER = 'TRANSFER',
     BORROW = 'BORROW',
     REPAY = 'REPAY',
