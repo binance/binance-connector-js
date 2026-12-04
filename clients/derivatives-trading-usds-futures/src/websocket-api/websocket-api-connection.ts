@@ -608,6 +608,8 @@ export class WebsocketAPIConnection {
     /**
      * Close out a user data stream.
      *
+     * See User Data Streams for connection details and event payloads.
+     *
      * Weight(IP): 1
      *
      * Security Type: USER_STREAM
@@ -627,6 +629,8 @@ export class WebsocketAPIConnection {
     /**
      * Keepalive a user data stream to prevent a time out. User data streams will close after 60 minutes. It's recommended to send a ping about every 60 minutes.
      *
+     * See User Data Streams for connection details and event payloads.
+     *
      * Weight(IP): 1
      *
      * Security Type: USER_STREAM
@@ -645,6 +649,8 @@ export class WebsocketAPIConnection {
 
     /**
      * Start a new user data stream. The stream will close after 60 minutes unless a keepalive is sent. If the account has an active `listenKey`, that `listenKey` will be returned and its validity will be extended for 60 minutes.
+     *
+     * See User Data Streams for connection details and event payloads.
      *
      * Weight(IP): 1
      *

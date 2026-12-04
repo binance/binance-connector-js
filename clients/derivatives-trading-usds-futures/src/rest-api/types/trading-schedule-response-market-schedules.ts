@@ -68,6 +68,12 @@ export interface TradingScheduleResponseMarketSchedules {
     CN_EQUITY?: TradingScheduleResponseMarketSchedulesHKEQUITY;
     /**
      *
+     * @type {TradingScheduleResponseMarketSchedulesHKEQUITY}
+     * @memberof TradingScheduleResponseMarketSchedules
+     */
+    TW_EQUITY?: TradingScheduleResponseMarketSchedulesHKEQUITY;
+    /**
+     *
      * @type {TradingScheduleResponseMarketSchedulesFX}
      * @memberof TradingScheduleResponseMarketSchedules
      */

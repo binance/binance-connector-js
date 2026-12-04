@@ -1591,7 +1591,7 @@ export class RestAPI {
     }
 
     /**
-     * Trading session schedules for the underlying assets of TradFi Perps are provided for a one-week period forward and one-week period backward starting from the day prior to the query time, covering the U.S. equity market, Korean equity market, Hong Kong equity market, China equity market, the commodity market, and the FX market.
+     * Trading session schedules for the underlying assets of TradFi Perps are provided for a one-week period forward and one-week period backward starting from the day prior to the query time, covering the U.S. equity market, Korean equity market, Hong Kong equity market, China equity market, Taiwan equity market, the commodity market, and the FX market.
      *
      * Session types per market:
      * - U.S. equity market: "PRE_MARKET", "REGULAR", "AFTER_MARKET", "OVERNIGHT", "NO_TRADING".
@@ -1599,6 +1599,7 @@ export class RestAPI {
      * - Korean equity market: "REGULAR", "NO_TRADING".
      * - Hong Kong equity market: "REGULAR", "NO_TRADING".
      * - China equity market: "REGULAR", "NO_TRADING".
+     * - Taiwan equity market: "REGULAR", "NO_TRADING".
      * - FX market: "REGULAR", "NO_TRADING".
      *
      * Weight(IP): 5
@@ -2500,6 +2501,8 @@ export class RestAPI {
     /**
      * Close out a user data stream.
      *
+     * See User Data Streams for connection details and event payloads.
+     *
      * Weight(IP): 1
      *
      * Security Type: USER_STREAM
@@ -2518,6 +2521,8 @@ export class RestAPI {
      * Keepalive a user data stream to prevent a time out. User data streams
      * will close after 60 minutes. It's recommended to send a ping about every
      * 60 minutes.
+     *
+     * See User Data Streams for connection details and event payloads.
      *
      * Weight(IP): 1
      *
@@ -2538,6 +2543,8 @@ export class RestAPI {
      * unless a keepalive is sent. If the account has an active `listenKey`,
      * that `listenKey` will be returned and its validity will be extended for
      * 60 minutes.
+     *
+     * See User Data Streams for connection details and event payloads.
      *
      * Weight(IP): 1
      *

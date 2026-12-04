@@ -1,5 +1,22 @@
 # Changelog
 
+## 39.0.8 - 2026-12-04
+
+### Changed (4)
+
+- Update `@binance/common` library to version `2.5.7`.
+- Resolve security vulnerabilities.
+
+#### REST API
+
+- Modified response for `tradingSchedule()` (`GET /fapi/v1/tradingSchedule`):
+  - `marketSchedules`: property `TW_EQUITY` added
+
+- Modified response field `marketSchedules`:
+  - property `TW_EQUITY` added
+  - affected events:
+    - `tradingScheduleResponse`
+
 ## 39.0.7 - 2026-11-30
 
 ### Changed (1)
