@@ -1,5 +1,12 @@
 # Changelog
 
+## 22.1.1 - 2026-12-04
+
+### Changed (2)
+
+- Update `@binance/common` library to version `2.5.7`.
+- Resolve security vulnerabilities.
+
 ## 22.1.0 - 2026-11-30
 
 ### Added (8)
