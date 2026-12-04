@@ -50,7 +50,7 @@ export interface GetFlexibleLoanBorrowHistoryResponseRowsInner {
      */
     borrowTime?: number | bigint;
     /**
-     *
+     * SUCCESS, FAILED, PENDING
      * @type {string}
      * @memberof GetFlexibleLoanBorrowHistoryResponseRowsInner
      */

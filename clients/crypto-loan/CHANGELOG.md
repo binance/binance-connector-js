@@ -1,5 +1,21 @@
 # Changelog
 
+## 11.0.5 - 2026-12-04
+
+### Changed (4)
+
+- Update `@binance/common` library to version `2.5.7`.
+- Resolve security vulnerabilities.
+- Modified response for `getFlexibleLoanLiquidationHistory()` (`GET /sapi/v2/loan/flexible/liquidation/history`):
+  - `rows`.items: property `liquidationFeeCoin` added
+  - `rows`.items: item property `liquidationFeeCoin` added
+
+- Modified response field `rows`:
+  - items: property `liquidationFeeCoin` added
+  - items: item property `liquidationFeeCoin` added
+  - affected events:
+    - `getFlexibleLoanLiquidationHistoryResponse`
+
 ## 11.0.4 - 2026-11-30
 
 ### Changed (1)

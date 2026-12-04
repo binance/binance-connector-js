@@ -44,7 +44,7 @@ export interface FlexibleLoanBorrowResponse {
      */
     collateralAmount?: string;
     /**
-     *
+     * Succeeds, Failed, Processing
      * @type {string}
      * @memberof FlexibleLoanBorrowResponse
      */

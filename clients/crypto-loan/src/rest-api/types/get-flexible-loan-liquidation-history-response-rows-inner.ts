@@ -56,6 +56,12 @@ export interface GetFlexibleLoanLiquidationHistoryResponseRowsInner {
      */
     liquidationFee?: string;
     /**
+     * Coin in which the liquidation fee is charged. USDT for liquidations from 2026-12-10 onward; the collateral coin for earlier records.
+     * @type {string}
+     * @memberof GetFlexibleLoanLiquidationHistoryResponseRowsInner
+     */
+    liquidationFeeCoin?: string;
+    /**
      *
      * @type {string}
      * @memberof GetFlexibleLoanLiquidationHistoryResponseRowsInner
@@ -68,7 +74,7 @@ export interface GetFlexibleLoanLiquidationHistoryResponseRowsInner {
      */
     liquidationStartingTime?: number | bigint;
     /**
-     *
+     * Liquidating
      * @type {string}
      * @memberof GetFlexibleLoanLiquidationHistoryResponseRowsInner
      */

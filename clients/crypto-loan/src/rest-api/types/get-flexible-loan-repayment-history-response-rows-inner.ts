@@ -44,7 +44,7 @@ export interface GetFlexibleLoanRepaymentHistoryResponseRowsInner {
      */
     collateralReturn?: string;
     /**
-     *
+     * REPAID, REPAYING, FAILED
      * @type {string}
      * @memberof GetFlexibleLoanRepaymentHistoryResponseRowsInner
      */

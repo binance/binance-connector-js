@@ -32,7 +32,7 @@ export interface CheckCollateralRepayRateResponse {
      */
     collateralCoin?: string;
     /**
-     *
+     * rate of collateral coin/loan coin
      * @type {string}
      * @memberof CheckCollateralRepayRateResponse
      */
