@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.8 - 2026-12-09
+
+### Changed (1)
+
+- Resolve security vulnerabilities.
+
 ## 2.5.7 - 2026-12-03
 
 ### Changed (5)
