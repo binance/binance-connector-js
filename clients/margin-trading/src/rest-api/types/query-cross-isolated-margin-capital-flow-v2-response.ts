@@ -16,12 +16,24 @@
 
 // May contain unused imports in some cases
 // @ts-ignore
-import type { QueryCrossIsolatedMarginCapitalFlowResponseInner } from './query-cross-isolated-margin-capital-flow-response-inner';
+import type { QueryCrossIsolatedMarginCapitalFlowV2ResponseRowsInner } from './query-cross-isolated-margin-capital-flow-v2-response-rows-inner';
 
 /**
  *
  * @export
  * @interface QueryCrossIsolatedMarginCapitalFlowV2Response
  */
-export interface QueryCrossIsolatedMarginCapitalFlowV2Response
-    extends Array<QueryCrossIsolatedMarginCapitalFlowResponseInner> {}
+export interface QueryCrossIsolatedMarginCapitalFlowV2Response {
+    /**
+     *
+     * @type {Array<QueryCrossIsolatedMarginCapitalFlowV2ResponseRowsInner>}
+     * @memberof QueryCrossIsolatedMarginCapitalFlowV2Response
+     */
+    rows?: Array<QueryCrossIsolatedMarginCapitalFlowV2ResponseRowsInner>;
+    /**
+     * The `id` to pass as `fromId` to fetch the next page.  It is returned when the number of rows in this page equals `limit`, i.e. the page is full. It is not returned when the page has fewer rows than `limit`.  - **Not returned**: there is no more data. Stop paging. - **Returned**: there may be more data. Request the next page with `fromId` set to this value. If the page happened to be the last one and was exactly full, the next request returns an empty `rows` array; treat that as the end.
+     * @type {number | bigint}
+     * @memberof QueryCrossIsolatedMarginCapitalFlowV2Response
+     */
+    nextFromId?: number | bigint;
+}

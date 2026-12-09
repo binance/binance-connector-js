@@ -60,6 +60,7 @@ export * from './query-borrow-repay-records-in-margin-account-response-rows-inne
 export * from './query-cross-isolated-margin-capital-flow-response';
 export * from './query-cross-isolated-margin-capital-flow-response-inner';
 export * from './query-cross-isolated-margin-capital-flow-v2-response';
+export * from './query-cross-isolated-margin-capital-flow-v2-response-rows-inner';
 export * from './query-cross-margin-account-details-response';
 export * from './query-cross-margin-account-details-response-user-assets-inner';
 export * from './query-cross-margin-fee-data-response';

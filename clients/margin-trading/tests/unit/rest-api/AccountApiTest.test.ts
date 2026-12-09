@@ -521,18 +521,21 @@ describe('AccountApi', () => {
     describe('queryCrossIsolatedMarginCapitalFlowV2()', () => {
         it('should execute queryCrossIsolatedMarginCapitalFlowV2() successfully with required parameters only', async () => {
             mockResponse = JSONParse(
-                JSONStringify([
-                    {
-                        id: 123456,
-                        tranId: 123123,
-                        timestamp: 1691116657000,
-                        asset: 'USDT',
-                        symbol: 'BTCUSDT',
-                        type: 'BORROW',
-                        amount: '101',
-                        note: 'INSTITUTIONAL_LOAN_TRANSFER',
-                    },
-                ])
+                JSONStringify({
+                    rows: [
+                        {
+                            id: 123456,
+                            tranId: 123123,
+                            timestamp: 1691116657000,
+                            asset: 'USDT',
+                            symbol: 'BTCUSDT',
+                            type: 'BORROW',
+                            amount: '101',
+                            note: 'INSTITUTIONAL_LOAN_TRANSFER',
+                        },
+                    ],
+                    nextFromId: 198349527891,
+                })
             );
 
             const spy = jest.spyOn(client, 'queryCrossIsolatedMarginCapitalFlowV2').mockReturnValue(
@@ -562,18 +565,21 @@ describe('AccountApi', () => {
             };
 
             mockResponse = JSONParse(
-                JSONStringify([
-                    {
-                        id: 123456,
-                        tranId: 123123,
-                        timestamp: 1691116657000,
-                        asset: 'USDT',
-                        symbol: 'BTCUSDT',
-                        type: 'BORROW',
-                        amount: '101',
-                        note: 'INSTITUTIONAL_LOAN_TRANSFER',
-                    },
-                ])
+                JSONStringify({
+                    rows: [
+                        {
+                            id: 123456,
+                            tranId: 123123,
+                            timestamp: 1691116657000,
+                            asset: 'USDT',
+                            symbol: 'BTCUSDT',
+                            type: 'BORROW',
+                            amount: '101',
+                            note: 'INSTITUTIONAL_LOAN_TRANSFER',
+                        },
+                    ],
+                    nextFromId: 198349527891,
+                })
             );
 
             const spy = jest.spyOn(client, 'queryCrossIsolatedMarginCapitalFlowV2').mockReturnValue(

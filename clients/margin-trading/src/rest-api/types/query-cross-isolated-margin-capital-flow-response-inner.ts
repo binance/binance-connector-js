@@ -62,7 +62,7 @@ export interface QueryCrossIsolatedMarginCapitalFlowResponseInner {
      */
     amount?: string;
     /**
-     * note.
+     * Note. Only returned when applicable; absent otherwise.
      * @type {string}
      * @memberof QueryCrossIsolatedMarginCapitalFlowResponseInner
      */

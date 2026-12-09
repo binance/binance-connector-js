@@ -325,7 +325,7 @@ const AccountApiAxiosParamCreator = function (configuration: ConfigurationRestAP
             };
         },
         /**
-         * Query Cross Isolated Margin Capital Flow. The request parameters and the response fields are the same as `GET /sapi/v1/margin/capital-flow`, and the response is sorted by `timestamp` in descending order. `v1` will be deprecated at a later date (date TBD); please migrate to `v2`.
+         * Query Cross Isolated Margin Capital Flow. The response is sorted by `id` in descending order. `v1` will be deprecated at a later date (date TBD); please migrate to `v2`.
          *
          * Weight(IP): 100
          *
@@ -346,15 +346,15 @@ const AccountApiAxiosParamCreator = function (configuration: ConfigurationRestAP
          * - If endTime is provided without startTime, startTime defaults to
          * endTime minus 7 days.
          *
-         * - If fromId is set, the data with id > fromId within the queried time
-         * range will be returned. Otherwise the latest data within that range will
-         * be returned. fromId does not extend the time range; to retrieve older
-         * records, move startTime and endTime backwards in windows of up to 7
-         * days.
+         * - If fromId is set, the data with id < fromId within the queried time
+         * range will be returned, sorted by id in descending order. Otherwise the
+         * latest data within that range will be returned. fromId does not extend
+         * the time range; to retrieve older records, move startTime and endTime
+         * backwards in windows of up to 7 days.
          *
          * - To query isolated data, Symbol needs to be entered.
          *
-         * - The response is sorted by `timestamp` in descending order.
+         * - The response is sorted by `id` in descending order.
          *
          * @summary Query Cross Isolated Margin Capital Flow V2 (USER_DATA)
          * @param {string} [asset]
@@ -756,7 +756,7 @@ export interface AccountApiInterface {
         requestParameters?: QueryCrossIsolatedMarginCapitalFlowRequest
     ): Promise<RestApiResponse<QueryCrossIsolatedMarginCapitalFlowResponse>>;
     /**
-     * Query Cross Isolated Margin Capital Flow. The request parameters and the response fields are the same as `GET /sapi/v1/margin/capital-flow`, and the response is sorted by `timestamp` in descending order. `v1` will be deprecated at a later date (date TBD); please migrate to `v2`.
+     * Query Cross Isolated Margin Capital Flow. The response is sorted by `id` in descending order. `v1` will be deprecated at a later date (date TBD); please migrate to `v2`.
      *
      * Weight(IP): 100
      *
@@ -777,15 +777,15 @@ export interface AccountApiInterface {
      * - If endTime is provided without startTime, startTime defaults to
      * endTime minus 7 days.
      *
-     * - If fromId is set, the data with id > fromId within the queried time
-     * range will be returned. Otherwise the latest data within that range will
-     * be returned. fromId does not extend the time range; to retrieve older
-     * records, move startTime and endTime backwards in windows of up to 7
-     * days.
+     * - If fromId is set, the data with id < fromId within the queried time
+     * range will be returned, sorted by id in descending order. Otherwise the
+     * latest data within that range will be returned. fromId does not extend
+     * the time range; to retrieve older records, move startTime and endTime
+     * backwards in windows of up to 7 days.
      *
      * - To query isolated data, Symbol needs to be entered.
      *
-     * - The response is sorted by `timestamp` in descending order.
+     * - The response is sorted by `id` in descending order.
      *
      * @summary Query Cross Isolated Margin Capital Flow V2 (USER_DATA)
      * @param {QueryCrossIsolatedMarginCapitalFlowV2Request} requestParameters Request parameters.
@@ -1429,7 +1429,7 @@ export class AccountApi implements AccountApiInterface {
     }
 
     /**
-     * Query Cross Isolated Margin Capital Flow. The request parameters and the response fields are the same as `GET /sapi/v1/margin/capital-flow`, and the response is sorted by `timestamp` in descending order. `v1` will be deprecated at a later date (date TBD); please migrate to `v2`.
+     * Query Cross Isolated Margin Capital Flow. The response is sorted by `id` in descending order. `v1` will be deprecated at a later date (date TBD); please migrate to `v2`.
      *
      * Weight(IP): 100
      *
@@ -1450,15 +1450,15 @@ export class AccountApi implements AccountApiInterface {
      * - If endTime is provided without startTime, startTime defaults to
      * endTime minus 7 days.
      *
-     * - If fromId is set, the data with id > fromId within the queried time
-     * range will be returned. Otherwise the latest data within that range will
-     * be returned. fromId does not extend the time range; to retrieve older
-     * records, move startTime and endTime backwards in windows of up to 7
-     * days.
+     * - If fromId is set, the data with id < fromId within the queried time
+     * range will be returned, sorted by id in descending order. Otherwise the
+     * latest data within that range will be returned. fromId does not extend
+     * the time range; to retrieve older records, move startTime and endTime
+     * backwards in windows of up to 7 days.
      *
      * - To query isolated data, Symbol needs to be entered.
      *
-     * - The response is sorted by `timestamp` in descending order.
+     * - The response is sorted by `id` in descending order.
      *
      * @summary Query Cross Isolated Margin Capital Flow V2 (USER_DATA)
      * @param {QueryCrossIsolatedMarginCapitalFlowV2Request} requestParameters Request parameters.
