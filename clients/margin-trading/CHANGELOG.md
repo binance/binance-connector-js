@@ -1,5 +1,19 @@
 # Changelog
 
+## 16.0.0 - 2026-12-11
+
+### Changed (2)
+
+#### REST API
+
+- Modified response for `marginAccountNewOrder()` (`POST /sapi/v1/margin/order`):
+  - `marginBuyBorrowAmount`: type `integer` → `string`
+
+- Modified response field `marginBuyBorrowAmount`:
+  - type `integer` → `string`
+  - affected events:
+    - `marginAccountNewOrderResponse`
+
 ## 15.0.0 - 2026-12-09
 
 ### Changed (3)

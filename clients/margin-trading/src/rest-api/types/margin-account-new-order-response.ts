@@ -110,10 +110,10 @@ export interface MarginAccountNewOrderResponse {
     selfTradePreventionMode?: string;
     /**
      * margin Buy Borrow Amount.
-     * @type {number | bigint}
+     * @type {string}
      * @memberof MarginAccountNewOrderResponse
      */
-    marginBuyBorrowAmount?: number | bigint;
+    marginBuyBorrowAmount?: string;
     /**
      * margin Buy Borrow Asset.
      * @type {string}

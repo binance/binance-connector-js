@@ -1538,7 +1538,7 @@ describe('TradeApi', () => {
                     type: 'MARKET',
                     side: 'SELL',
                     selfTradePreventionMode: 'EXPIRE_MAKER',
-                    marginBuyBorrowAmount: 5,
+                    marginBuyBorrowAmount: '5',
                     marginBuyBorrowAsset: 'BTC',
                     fills: [
                         {
@@ -1604,7 +1604,7 @@ describe('TradeApi', () => {
                     type: 'MARKET',
                     side: 'SELL',
                     selfTradePreventionMode: 'EXPIRE_MAKER',
-                    marginBuyBorrowAmount: 5,
+                    marginBuyBorrowAmount: '5',
                     marginBuyBorrowAsset: 'BTC',
                     fills: [
                         {
