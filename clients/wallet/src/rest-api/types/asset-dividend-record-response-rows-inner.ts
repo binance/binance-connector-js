@@ -56,7 +56,7 @@ export interface AssetDividendRecordResponseRowsInner {
      */
     tranId?: number | bigint;
     /**
-     *
+     * direction: 1 for Asset credited (inflow), -1 for Asset debited (outflow)
      * @type {number | bigint}
      * @memberof AssetDividendRecordResponseRowsInner
      */

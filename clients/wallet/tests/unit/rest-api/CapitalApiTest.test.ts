@@ -18,6 +18,7 @@ import { ConfigurationRestAPI, type RestApiResponse } from '@binance/common';
 import { CapitalApi, DepositHistoryStatusEnum } from '../../../src/rest-api';
 import {
     AllCoinsInformationRequest,
+    CancelWithdrawRequest,
     DepositAddressRequest,
     DepositHistoryRequest,
     FetchDepositAddressListWithNetworkRequest,
@@ -27,6 +28,7 @@ import {
 } from '../../../src/rest-api';
 import type {
     AllCoinsInformationResponse,
+    CancelWithdrawResponse,
     DepositAddressResponse,
     DepositHistoryResponse,
     FetchDepositAddressListWithNetworkResponse,
@@ -202,6 +204,82 @@ describe('CapitalApi', () => {
             mockError.response = { status: 400, data: errorResponse };
             const spy = jest.spyOn(client, 'allCoinsInformation').mockRejectedValueOnce(mockError);
             await expect(client.allCoinsInformation()).rejects.toThrow('ResponseError');
+            spy.mockRestore();
+        });
+    });
+
+    describe('cancelWithdraw()', () => {
+        it('should execute cancelWithdraw() successfully with required parameters only', async () => {
+            const params: CancelWithdrawRequest = {
+                id: 'b6ae22b3aa844210a7041aee7589627c',
+            };
+
+            mockResponse = JSONParse(JSONStringify({ success: true }));
+
+            const spy = jest.spyOn(client, 'cancelWithdraw').mockReturnValue(
+                Promise.resolve({
+                    data: () => Promise.resolve(mockResponse),
+                    status: 200,
+                    headers: {},
+                    rateLimits: [],
+                } as RestApiResponse<CancelWithdrawResponse>)
+            );
+            const response = await client.cancelWithdraw(params);
+            expect(response).toBeDefined();
+            await expect(response.data()).resolves.toBe(mockResponse);
+            spy.mockRestore();
+        });
+
+        it('should execute cancelWithdraw() successfully with optional parameters', async () => {
+            const params: CancelWithdrawRequest = {
+                id: 'b6ae22b3aa844210a7041aee7589627c',
+                recvWindow: 5000,
+            };
+
+            mockResponse = JSONParse(JSONStringify({ success: true }));
+
+            const spy = jest.spyOn(client, 'cancelWithdraw').mockReturnValue(
+                Promise.resolve({
+                    data: () => Promise.resolve(mockResponse),
+                    status: 200,
+                    headers: {},
+                    rateLimits: [],
+                } as RestApiResponse<CancelWithdrawResponse>)
+            );
+            const response = await client.cancelWithdraw(params);
+            expect(response).toBeDefined();
+            await expect(response.data()).resolves.toBe(mockResponse);
+            spy.mockRestore();
+        });
+
+        it('should throw RequiredError when id is missing', async () => {
+            const _params: CancelWithdrawRequest = {
+                id: 'b6ae22b3aa844210a7041aee7589627c',
+            };
+            const params = Object.assign({ ..._params });
+            delete params?.id;
+
+            await expect(client.cancelWithdraw(params)).rejects.toThrow(
+                'Required parameter id was null or undefined when calling cancelWithdraw.'
+            );
+        });
+
+        it('should throw an error when server is returning an error', async () => {
+            const params: CancelWithdrawRequest = {
+                id: 'b6ae22b3aa844210a7041aee7589627c',
+            };
+
+            const errorResponse = {
+                code: -1111,
+                msg: 'Server Error',
+            };
+
+            const mockError = new Error('ResponseError') as Error & {
+                response?: { status: number; data: unknown };
+            };
+            mockError.response = { status: 400, data: errorResponse };
+            const spy = jest.spyOn(client, 'cancelWithdraw').mockRejectedValueOnce(mockError);
+            await expect(client.cancelWithdraw(params)).rejects.toThrow('ResponseError');
             spy.mockRestore();
         });
     });

@@ -20,25 +20,25 @@
  */
 export interface AssetDetailResponseSKY {
     /**
-     *
+     * min withdraw amount
      * @type {string}
      * @memberof AssetDetailResponseSKY
      */
     minWithdrawAmount?: string;
     /**
-     *
+     * deposit status (false if ALL of networks\' are false)
      * @type {boolean}
      * @memberof AssetDetailResponseSKY
      */
     depositStatus?: boolean;
     /**
-     *
+     * withdraw fee
      * @type {number}
      * @memberof AssetDetailResponseSKY
      */
     withdrawFee?: number;
     /**
-     *
+     * withdraw status (false if ALL of networks\' are false)
      * @type {boolean}
      * @memberof AssetDetailResponseSKY
      */

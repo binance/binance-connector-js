@@ -20,6 +20,7 @@ import {
 } from '@binance/common';
 import type {
     AllCoinsInformationResponse,
+    CancelWithdrawResponse,
     DepositAddressResponse,
     DepositHistoryResponse,
     FetchDepositAddressListWithNetworkResponse,
@@ -62,6 +63,70 @@ const CapitalApiAxiosParamCreator = function (configuration: ConfigurationRestAP
             return {
                 endpoint: '/sapi/v1/capital/config/getall',
                 method: 'GET',
+                queryParams: localVarQueryParameter,
+                bodyParams: localVarBodyParameter,
+                headerParams: localVarHeaderParameter,
+                timeUnit: _timeUnit,
+            };
+        },
+        /**
+         * Cancel a withdrawal in status `7` (Pending Top-Up) (USER_DATA)
+         *
+         * Weight(UID): 900
+         *
+         * Security Type: USER_DATA
+         *
+         * Notes:
+         * - The API key must have withdrawals enabled (`enableWithdrawals`).
+         * - Only a withdrawal in status `7` (Pending Top-Up) can be cancelled. After cancellation its status becomes `1`
+         * (Cancelled) and the funds are unfrozen. A withdrawal in any other status returns `-4107`.
+         * - `id` is the withdrawal id: the `id` returned by `POST /sapi/v1/capital/withdraw/apply`, or the `id` field in
+         * `GET /sapi/v1/capital/withdraw/history`.
+         * - For travel rule withdrawals (`POST /sapi/v1/localentity/withdraw/apply` and
+         * `POST /sapi/v1/localentity/broker/withdraw/apply`), use the `id` field in `GET /sapi/v1/localentity/withdraw/history`
+         * or `GET /sapi/v2/localentity/withdraw/history`. `trId` is not accepted.
+         * - Sub-accounts cannot use this endpoint (`-4006`).
+         *
+         * Response Notes:
+         * Error codes:
+         *
+         * - `-1102` Mandatory parameter 'id' was not sent, was empty/null, or malformed.
+         * - `-31002` Illegal parameter.
+         * - `4` Service load is too heavy. Please try again later. (HTTP 503)
+         * - `-4006` Support main account only.
+         * - `-4029` The withdrawal record does not exist.
+         * - `-9000` FILTER_UNKNOWN_FAILURE
+         * - `-4107` The current withdrawal status does not allow cancellation.
+         * - `-4031` Cancellation failed.
+         * - `-1000` An unknown error occurred while processing the request.
+         *
+         * @summary Cancel Withdraw (USER_DATA)
+         * @param {string} id Withdrawal id
+         * @param {number | bigint} [recvWindow]
+         *
+         * @throws {RequiredError}
+         */
+        cancelWithdraw: async (id: string, recvWindow?: number | bigint): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('cancelWithdraw', 'id', id);
+
+            const localVarQueryParameter: Record<string, unknown> = {};
+            const localVarBodyParameter: Record<string, unknown> = {};
+            const localVarHeaderParameter: Record<string, unknown> = {};
+
+            if (id !== undefined && id !== null) {
+                localVarQueryParameter['id'] = id;
+            }
+            if (recvWindow !== undefined && recvWindow !== null) {
+                localVarQueryParameter['recvWindow'] = recvWindow;
+            }
+
+            let _timeUnit: TimeUnit | undefined;
+            if ('timeUnit' in configuration) _timeUnit = configuration.timeUnit as TimeUnit;
+
+            return {
+                endpoint: '/sapi/v1/capital/withdraw/cancel',
+                method: 'POST',
                 queryParams: localVarQueryParameter,
                 bodyParams: localVarBodyParameter,
                 headerParams: localVarHeaderParameter,
@@ -464,12 +529,16 @@ const CapitalApiAxiosParamCreator = function (configuration: ConfigurationRestAP
          * - If `withdrawOrderId` is sent, time between `startTime` and `endTime` must be less than 7 days.
          * - If `withdrawOrderId` is sent, `startTime` and `endTime` are not sent, will return last 7 days records by default.
          * - Maximum support `idList` number is 45.
+         * - Status `7` (Pending Top-Up): the withdrawal has passed review and is waiting for hot wallet funds. It will move to
+         * `4` (Processing) automatically once funds are ready. Funds stay frozen in the meantime. A withdrawal in status `7`
+         * can be cancelled via `POST /sapi/v1/capital/withdraw/cancel` (status becomes `1`). It may also be rejected
+         * (status becomes `3`).
          *
          * @summary Withdraw History (supporting network) (USER_DATA)
          * @param {string} [coin]
          * @param {string} [withdrawOrderId] client side id for withdrawal, if provided in POST `/sapi/v1/capital/withdraw/apply`, can be used here for
          * query.
-         * @param {number | bigint} [status] 0(0: Email Sent, 2: Awaiting Approval 3: Rejected 4: Processing 6: Completed)
+         * @param {number | bigint} [status] 0(0: Email Sent, 1: Cancelled, 2: Awaiting Approval, 3: Rejected, 4: Processing, 6: Completed, 7: Pending Top-Up)
          * @param {number | bigint} [offset] Default: 0
          * @param {number | bigint} [limit]
          * @param {string} [idList] id list returned in the response of POST `/sapi/v1/capital/withdraw/apply`, separated by `,`
@@ -558,6 +627,46 @@ export interface CapitalApiInterface {
     allCoinsInformation(
         requestParameters?: AllCoinsInformationRequest
     ): Promise<RestApiResponse<AllCoinsInformationResponse>>;
+    /**
+     * Cancel a withdrawal in status `7` (Pending Top-Up) (USER_DATA)
+     *
+     * Weight(UID): 900
+     *
+     * Security Type: USER_DATA
+     *
+     * Notes:
+     * - The API key must have withdrawals enabled (`enableWithdrawals`).
+     * - Only a withdrawal in status `7` (Pending Top-Up) can be cancelled. After cancellation its status becomes `1`
+     * (Cancelled) and the funds are unfrozen. A withdrawal in any other status returns `-4107`.
+     * - `id` is the withdrawal id: the `id` returned by `POST /sapi/v1/capital/withdraw/apply`, or the `id` field in
+     * `GET /sapi/v1/capital/withdraw/history`.
+     * - For travel rule withdrawals (`POST /sapi/v1/localentity/withdraw/apply` and
+     * `POST /sapi/v1/localentity/broker/withdraw/apply`), use the `id` field in `GET /sapi/v1/localentity/withdraw/history`
+     * or `GET /sapi/v2/localentity/withdraw/history`. `trId` is not accepted.
+     * - Sub-accounts cannot use this endpoint (`-4006`).
+     *
+     * Response Notes:
+     * Error codes:
+     *
+     * - `-1102` Mandatory parameter 'id' was not sent, was empty/null, or malformed.
+     * - `-31002` Illegal parameter.
+     * - `4` Service load is too heavy. Please try again later. (HTTP 503)
+     * - `-4006` Support main account only.
+     * - `-4029` The withdrawal record does not exist.
+     * - `-9000` FILTER_UNKNOWN_FAILURE
+     * - `-4107` The current withdrawal status does not allow cancellation.
+     * - `-4031` Cancellation failed.
+     * - `-1000` An unknown error occurred while processing the request.
+     *
+     * @summary Cancel Withdraw (USER_DATA)
+     * @param {CancelWithdrawRequest} requestParameters Request parameters.
+     *
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof CapitalApiInterface
+     */
+    cancelWithdraw(
+        requestParameters: CancelWithdrawRequest
+    ): Promise<RestApiResponse<CancelWithdrawResponse>>;
     /**
      * Fetch deposit address with network.
      *
@@ -691,6 +800,10 @@ export interface CapitalApiInterface {
      * - If `withdrawOrderId` is sent, time between `startTime` and `endTime` must be less than 7 days.
      * - If `withdrawOrderId` is sent, `startTime` and `endTime` are not sent, will return last 7 days records by default.
      * - Maximum support `idList` number is 45.
+     * - Status `7` (Pending Top-Up): the withdrawal has passed review and is waiting for hot wallet funds. It will move to
+     * `4` (Processing) automatically once funds are ready. Funds stay frozen in the meantime. A withdrawal in status `7`
+     * can be cancelled via `POST /sapi/v1/capital/withdraw/cancel` (status becomes `1`). It may also be rejected
+     * (status becomes `3`).
      *
      * @summary Withdraw History (supporting network) (USER_DATA)
      * @param {WithdrawHistoryRequest} requestParameters Request parameters.
@@ -712,6 +825,26 @@ export interface AllCoinsInformationRequest {
      *
      * @type {number | bigint}
      * @memberof CapitalApiAllCoinsInformation
+     */
+    readonly recvWindow?: number | bigint;
+}
+
+/**
+ * Request parameters for cancelWithdraw operation in CapitalApi.
+ * @interface CancelWithdrawRequest
+ */
+export interface CancelWithdrawRequest {
+    /**
+     * Withdrawal id
+     * @type {string}
+     * @memberof CapitalApiCancelWithdraw
+     */
+    readonly id: string;
+
+    /**
+     *
+     * @type {number | bigint}
+     * @memberof CapitalApiCancelWithdraw
      */
     readonly recvWindow?: number | bigint;
 }
@@ -973,7 +1106,7 @@ export interface WithdrawHistoryRequest {
     readonly withdrawOrderId?: string;
 
     /**
-     * 0(0: Email Sent, 2: Awaiting Approval 3: Rejected 4: Processing 6: Completed)
+     * 0(0: Email Sent, 1: Cancelled, 2: Awaiting Approval, 3: Rejected, 4: Processing, 6: Completed, 7: Pending Top-Up)
      * @type {number | bigint}
      * @memberof CapitalApiWithdrawHistory
      */
@@ -1056,6 +1189,63 @@ export class CapitalApi implements CapitalApiInterface {
             requestParameters?.recvWindow
         );
         return sendRequest<AllCoinsInformationResponse>(
+            this.configuration,
+            localVarAxiosArgs.endpoint,
+            localVarAxiosArgs.method,
+            localVarAxiosArgs.queryParams,
+            localVarAxiosArgs.bodyParams,
+            localVarAxiosArgs.headerParams,
+            localVarAxiosArgs?.timeUnit,
+            { isSigned: true }
+        );
+    }
+
+    /**
+     * Cancel a withdrawal in status `7` (Pending Top-Up) (USER_DATA)
+     *
+     * Weight(UID): 900
+     *
+     * Security Type: USER_DATA
+     *
+     * Notes:
+     * - The API key must have withdrawals enabled (`enableWithdrawals`).
+     * - Only a withdrawal in status `7` (Pending Top-Up) can be cancelled. After cancellation its status becomes `1`
+     * (Cancelled) and the funds are unfrozen. A withdrawal in any other status returns `-4107`.
+     * - `id` is the withdrawal id: the `id` returned by `POST /sapi/v1/capital/withdraw/apply`, or the `id` field in
+     * `GET /sapi/v1/capital/withdraw/history`.
+     * - For travel rule withdrawals (`POST /sapi/v1/localentity/withdraw/apply` and
+     * `POST /sapi/v1/localentity/broker/withdraw/apply`), use the `id` field in `GET /sapi/v1/localentity/withdraw/history`
+     * or `GET /sapi/v2/localentity/withdraw/history`. `trId` is not accepted.
+     * - Sub-accounts cannot use this endpoint (`-4006`).
+     *
+     * Response Notes:
+     * Error codes:
+     *
+     * - `-1102` Mandatory parameter 'id' was not sent, was empty/null, or malformed.
+     * - `-31002` Illegal parameter.
+     * - `4` Service load is too heavy. Please try again later. (HTTP 503)
+     * - `-4006` Support main account only.
+     * - `-4029` The withdrawal record does not exist.
+     * - `-9000` FILTER_UNKNOWN_FAILURE
+     * - `-4107` The current withdrawal status does not allow cancellation.
+     * - `-4031` Cancellation failed.
+     * - `-1000` An unknown error occurred while processing the request.
+     *
+     * @summary Cancel Withdraw (USER_DATA)
+     * @param {CancelWithdrawRequest} requestParameters Request parameters.
+     * @returns {Promise<RestApiResponse<CancelWithdrawResponse>>}
+     * @throws {RequiredError | ConnectorClientError | UnauthorizedError | ForbiddenError | TooManyRequestsError | RateLimitBanError | ServerError | NotFoundError | NetworkError | BadRequestError}
+     * @memberof CapitalApi
+     * @see {@link https://developers.binance.com/en/docs/catalog/core-trading-wallet/api/rest-api/capital#cancel-withdraw Binance API Documentation}
+     */
+    public async cancelWithdraw(
+        requestParameters: CancelWithdrawRequest
+    ): Promise<RestApiResponse<CancelWithdrawResponse>> {
+        const localVarAxiosArgs = await this.localVarAxiosParamCreator.cancelWithdraw(
+            requestParameters?.id,
+            requestParameters?.recvWindow
+        );
+        return sendRequest<CancelWithdrawResponse>(
             this.configuration,
             localVarAxiosArgs.endpoint,
             localVarAxiosArgs.method,
@@ -1337,6 +1527,10 @@ export class CapitalApi implements CapitalApiInterface {
      * - If `withdrawOrderId` is sent, time between `startTime` and `endTime` must be less than 7 days.
      * - If `withdrawOrderId` is sent, `startTime` and `endTime` are not sent, will return last 7 days records by default.
      * - Maximum support `idList` number is 45.
+     * - Status `7` (Pending Top-Up): the withdrawal has passed review and is waiting for hot wallet funds. It will move to
+     * `4` (Processing) automatically once funds are ready. Funds stay frozen in the meantime. A withdrawal in status `7`
+     * can be cancelled via `POST /sapi/v1/capital/withdraw/cancel` (status becomes `1`). It may also be rejected
+     * (status becomes `3`).
      *
      * @summary Withdraw History (supporting network) (USER_DATA)
      * @param {WithdrawHistoryRequest} requestParameters Request parameters.

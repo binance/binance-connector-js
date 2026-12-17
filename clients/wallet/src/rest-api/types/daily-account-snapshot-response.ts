@@ -25,13 +25,13 @@ import type { DailyAccountSnapshotResponseSnapshotVosInner } from './daily-accou
  */
 export interface DailyAccountSnapshotResponse {
     /**
-     *
+     * 200 for success; others are error codes
      * @type {number | bigint}
      * @memberof DailyAccountSnapshotResponse
      */
     code?: number | bigint;
     /**
-     *
+     * error message
      * @type {string}
      * @memberof DailyAccountSnapshotResponse
      */

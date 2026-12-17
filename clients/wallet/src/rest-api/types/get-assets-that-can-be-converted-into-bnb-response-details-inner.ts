@@ -32,31 +32,31 @@ export interface GetAssetsThatCanBeConvertedIntoBnbResponseDetailsInner {
      */
     assetFullName?: string;
     /**
-     *
+     * Convertible amount
      * @type {string}
      * @memberof GetAssetsThatCanBeConvertedIntoBnbResponseDetailsInner
      */
     amountFree?: string;
     /**
-     *
+     * BTC amount
      * @type {string}
      * @memberof GetAssetsThatCanBeConvertedIntoBnbResponseDetailsInner
      */
     toBTC?: string;
     /**
-     *
+     * BNB amount（Not deducted commission fee）
      * @type {string}
      * @memberof GetAssetsThatCanBeConvertedIntoBnbResponseDetailsInner
      */
     toBNB?: string;
     /**
-     *
+     * BNB amount（Deducted commission fee）
      * @type {string}
      * @memberof GetAssetsThatCanBeConvertedIntoBnbResponseDetailsInner
      */
     toBNBOffExchange?: string;
     /**
-     *
+     * Commission fee
      * @type {string}
      * @memberof GetAssetsThatCanBeConvertedIntoBnbResponseDetailsInner
      */

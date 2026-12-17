@@ -25,7 +25,7 @@ import type { DustlogResponseUserAssetDribbletsInner } from './dustlog-response-
  */
 export interface DustlogResponse {
     /**
-     *
+     * Total counts of exchange
      * @type {number | bigint}
      * @memberof DustlogResponse
      */

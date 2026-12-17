@@ -20,19 +20,19 @@
  */
 export interface AccountApiTradingStatusResponseDataTriggerCondition {
     /**
-     *
+     * Number of GTC orders
      * @type {number | bigint}
      * @memberof AccountApiTradingStatusResponseDataTriggerCondition
      */
     GCR?: number | bigint;
     /**
-     *
+     * Number of FOK/IOC orders
      * @type {number | bigint}
      * @memberof AccountApiTradingStatusResponseDataTriggerCondition
      */
     IFER?: number | bigint;
     /**
-     *
+     * Number of orders
      * @type {number | bigint}
      * @memberof AccountApiTradingStatusResponseDataTriggerCondition
      */

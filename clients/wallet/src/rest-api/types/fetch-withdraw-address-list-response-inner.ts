@@ -38,7 +38,7 @@ export interface FetchWithdrawAddressListResponseInner {
      */
     coin?: string;
     /**
-     *
+     * is a user-defined name
      * @type {string}
      * @memberof FetchWithdrawAddressListResponseInner
      */
@@ -50,19 +50,19 @@ export interface FetchWithdrawAddressListResponseInner {
      */
     network?: string;
     /**
-     *
+     * if originType != \'others\', this value is blank, otherwise the origin is manually filled in by the user
      * @type {string}
      * @memberof FetchWithdrawAddressListResponseInner
      */
     origin?: string;
     /**
-     *
+     * Address source type, including but not limited to: type Exchange Address: Binance, CoinBase, HTX, Bitfinex, OKX, Bithumb, Kraken, Kucoin, Gemini, Bitget, Bybit, Upbit, Gate.io;  type Wallet Address: Binance Web3 Wallet, Trust Wallet, MetaMask, Rabby Wallet, Phantom, OKX Web 3 Wallet, Coinbase Wallet, Bitget Wallet; type Others: others(multilanguage support)
      * @type {string}
      * @memberof FetchWithdrawAddressListResponseInner
      */
     originType?: string;
     /**
-     *
+     * Is it whitelisted
      * @type {boolean}
      * @memberof FetchWithdrawAddressListResponseInner
      */

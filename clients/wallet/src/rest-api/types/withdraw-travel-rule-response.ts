@@ -20,19 +20,19 @@
  */
 export interface WithdrawTravelRuleResponse {
     /**
-     *
+     * The travel rule record Id
      * @type {number | bigint}
      * @memberof WithdrawTravelRuleResponse
      */
     trId?: number | bigint;
     /**
-     *
+     * Whether the withdraw request is accepted
      * @type {boolean}
      * @memberof WithdrawTravelRuleResponse
      */
     accepted?: boolean;
     /**
-     *
+     * The detailed infomation of the withdrawal result.
      * @type {string}
      * @memberof WithdrawTravelRuleResponse
      */

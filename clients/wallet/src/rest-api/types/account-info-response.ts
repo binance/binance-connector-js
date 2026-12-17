@@ -26,25 +26,25 @@ export interface AccountInfoResponse {
      */
     vipLevel?: number | bigint;
     /**
-     *
+     * true or false for margin.
      * @type {boolean}
      * @memberof AccountInfoResponse
      */
     isMarginEnabled?: boolean;
     /**
-     *
+     * true or false for futures.
      * @type {boolean}
      * @memberof AccountInfoResponse
      */
     isFutureEnabled?: boolean;
     /**
-     *
+     * true or false for options.
      * @type {boolean}
      * @memberof AccountInfoResponse
      */
     isOptionsEnabled?: boolean;
     /**
-     *
+     * true or false for portfolio margin retail.
      * @type {boolean}
      * @memberof AccountInfoResponse
      */

@@ -43,7 +43,7 @@ export interface GetAssetsThatCanBeConvertedIntoBnbResponse {
      */
     totalTransferBNB?: string;
     /**
-     *
+     * Commission fee
      * @type {string}
      * @memberof GetAssetsThatCanBeConvertedIntoBnbResponse
      */

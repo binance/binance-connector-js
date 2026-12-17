@@ -20,7 +20,7 @@
  */
 export interface FetchDepositAddressListWithNetworkResponseInner {
     /**
-     *
+     * coin here means network address space, ETH for all EVM-like network
      * @type {string}
      * @memberof FetchDepositAddressListWithNetworkResponseInner
      */
@@ -38,7 +38,7 @@ export interface FetchDepositAddressListWithNetworkResponseInner {
      */
     tag?: string;
     /**
-     *
+     * \'isDefault\' is 1 means the address is default, same as shown in the app.
      * @type {number | bigint}
      * @memberof FetchDepositAddressListWithNetworkResponseInner
      */

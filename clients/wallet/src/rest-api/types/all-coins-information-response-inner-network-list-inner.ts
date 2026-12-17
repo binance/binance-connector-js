@@ -56,13 +56,13 @@ export interface AllCoinsInformationResponseInnerNetworkListInner {
      */
     withdrawEnable?: boolean;
     /**
-     *
+     * shown only when \"depositEnable\" is false.
      * @type {string}
      * @memberof AllCoinsInformationResponseInnerNetworkListInner
      */
     depositDesc?: string;
     /**
-     *
+     * shown only when \"withdrawEnable\" is false.
      * @type {string}
      * @memberof AllCoinsInformationResponseInnerNetworkListInner
      */
@@ -122,7 +122,7 @@ export interface AllCoinsInformationResponseInnerNetworkListInner {
      */
     withdrawMax?: string;
     /**
-     *
+     * Minimum internal transfer amount
      * @type {string}
      * @memberof AllCoinsInformationResponseInnerNetworkListInner
      */
@@ -134,25 +134,25 @@ export interface AllCoinsInformationResponseInnerNetworkListInner {
      */
     depositDust?: string;
     /**
-     *
+     * min number for balance confirmation
      * @type {number | bigint}
      * @memberof AllCoinsInformationResponseInnerNetworkListInner
      */
     minConfirm?: number | bigint;
     /**
-     *
+     * confirmation number for balance unlock
      * @type {number | bigint}
      * @memberof AllCoinsInformationResponseInnerNetworkListInner
      */
     unLockConfirm?: number | bigint;
     /**
-     *
+     * Obsoleted, recomment to use withdrawTag
      * @type {boolean}
      * @memberof AllCoinsInformationResponseInnerNetworkListInner
      */
     sameAddress?: boolean;
     /**
-     *
+     * If the coin needs to provide memo to withdraw
      * @type {boolean}
      * @memberof AllCoinsInformationResponseInnerNetworkListInner
      */
@@ -182,7 +182,7 @@ export interface AllCoinsInformationResponseInnerNetworkListInner {
      */
     contractAddress?: string;
     /**
-     *
+     * 1 1MBABYDOGE = 1000000 BABYDOGE
      * @type {number | bigint}
      * @memberof AllCoinsInformationResponseInnerNetworkListInner
      */

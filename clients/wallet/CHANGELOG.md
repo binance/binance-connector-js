@@ -1,5 +1,15 @@
 # Changelog
 
+## 22.3.0 - 2026-12-17
+
+### Added (1)
+
+- `cancelWithdraw()` (`POST /sapi/v1/capital/withdraw/cancel`)
+
+### Changed (1)
+
+- Added response schema `cancelWithdrawResponse`
+
 ## 22.2.12 - 2026-12-08
 
 ### Changed (2)

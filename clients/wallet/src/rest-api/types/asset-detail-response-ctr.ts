@@ -20,31 +20,31 @@
  */
 export interface AssetDetailResponseCTR {
     /**
-     *
+     * min withdraw amount
      * @type {string}
      * @memberof AssetDetailResponseCTR
      */
     minWithdrawAmount?: string;
     /**
-     *
+     * deposit status (false if ALL of networks\' are false)
      * @type {boolean}
      * @memberof AssetDetailResponseCTR
      */
     depositStatus?: boolean;
     /**
-     *
+     * withdraw fee
      * @type {number | bigint}
      * @memberof AssetDetailResponseCTR
      */
     withdrawFee?: number | bigint;
     /**
-     *
+     * withdraw status (false if ALL of networks\' are false)
      * @type {boolean}
      * @memberof AssetDetailResponseCTR
      */
     withdrawStatus?: boolean;
     /**
-     *
+     * reason
      * @type {string}
      * @memberof AssetDetailResponseCTR
      */

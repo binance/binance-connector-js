@@ -20,13 +20,13 @@
  */
 export interface FetchWithdrawQuotaResponse {
     /**
-     *
+     * User\'s total withdrawal quota in the past 24 hours (including on-chain withdrawal and internal transfer), unit in USD
      * @type {string}
      * @memberof FetchWithdrawQuotaResponse
      */
     wdQuota?: string;
     /**
-     *
+     * User withdrawal quota usage in the past 24 hours, unit in USD
      * @type {string}
      * @memberof FetchWithdrawQuotaResponse
      */

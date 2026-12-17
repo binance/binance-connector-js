@@ -26,7 +26,7 @@ export interface DailyAccountSnapshotResponseSnapshotVosInnerDataAssetsInner {
      */
     asset?: string;
     /**
-     *
+     * Not real-time data, can ignore
      * @type {string}
      * @memberof DailyAccountSnapshotResponseSnapshotVosInnerDataAssetsInner
      */

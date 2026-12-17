@@ -20,13 +20,13 @@
  */
 export interface SystemStatusResponse {
     /**
-     *
+     * 0: normal，1：system maintenance
      * @type {number | bigint}
      * @memberof SystemStatusResponse
      */
     status?: number | bigint;
     /**
-     *
+     * \"normal\", \"system_maintenance\"
      * @type {string}
      * @memberof SystemStatusResponse
      */

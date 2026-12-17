@@ -26,19 +26,19 @@ export interface FundingWalletResponseInner {
      */
     asset?: string;
     /**
-     *
+     * avalible balance
      * @type {string}
      * @memberof FundingWalletResponseInner
      */
     free?: string;
     /**
-     *
+     * locked asset
      * @type {string}
      * @memberof FundingWalletResponseInner
      */
     locked?: string;
     /**
-     *
+     * freeze asset
      * @type {string}
      * @memberof FundingWalletResponseInner
      */

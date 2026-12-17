@@ -31,13 +31,13 @@ export interface DustlogResponseUserAssetDribbletsInner {
      */
     operateTime?: number | bigint;
     /**
-     *
+     * Total transfered BNB amount for this exchange.
      * @type {string}
      * @memberof DustlogResponseUserAssetDribbletsInner
      */
     totalTransferedAmount?: string;
     /**
-     *
+     * Total service charge amount for this exchange.
      * @type {string}
      * @memberof DustlogResponseUserAssetDribbletsInner
      */

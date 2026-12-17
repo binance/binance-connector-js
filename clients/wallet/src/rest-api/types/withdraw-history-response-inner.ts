@@ -20,19 +20,19 @@
  */
 export interface WithdrawHistoryResponseInner {
     /**
-     *
+     * Withdrawal id in Binance
      * @type {string}
      * @memberof WithdrawHistoryResponseInner
      */
     id?: string;
     /**
-     *
+     * withdrawal amount
      * @type {string}
      * @memberof WithdrawHistoryResponseInner
      */
     amount?: string;
     /**
-     *
+     * transaction fee
      * @type {string}
      * @memberof WithdrawHistoryResponseInner
      */
@@ -44,7 +44,7 @@ export interface WithdrawHistoryResponseInner {
      */
     coin?: string;
     /**
-     *
+     * 0: Email Sent, 1: Cancelled, 2: Awaiting Approval, 3: Rejected, 4: Processing, 6: Completed, 7: Pending Top-Up
      * @type {number | bigint}
      * @memberof WithdrawHistoryResponseInner
      */
@@ -56,13 +56,13 @@ export interface WithdrawHistoryResponseInner {
      */
     address?: string;
     /**
-     *
+     * withdrawal transaction id
      * @type {string}
      * @memberof WithdrawHistoryResponseInner
      */
     txId?: string;
     /**
-     *
+     * UTC time
      * @type {string}
      * @memberof WithdrawHistoryResponseInner
      */
@@ -74,31 +74,31 @@ export interface WithdrawHistoryResponseInner {
      */
     network?: string;
     /**
-     *
+     * 1 for internal transfer, 0 for external transfer
      * @type {number | bigint}
      * @memberof WithdrawHistoryResponseInner
      */
     transferType?: number | bigint;
     /**
-     *
+     * will not be returned if there\'s no withdrawOrderId for this withdraw.
      * @type {string}
      * @memberof WithdrawHistoryResponseInner
      */
     withdrawOrderId?: string;
     /**
-     *
+     * reason for withdrawal failure
      * @type {string}
      * @memberof WithdrawHistoryResponseInner
      */
     info?: string;
     /**
-     *
+     * confirm times for withdraw
      * @type {number | bigint}
      * @memberof WithdrawHistoryResponseInner
      */
     confirmNo?: number | bigint;
     /**
-     *
+     * 1: Funding Wallet 0:Spot Wallet
      * @type {number | bigint}
      * @memberof WithdrawHistoryResponseInner
      */
@@ -110,7 +110,7 @@ export interface WithdrawHistoryResponseInner {
      */
     txKey?: string;
     /**
-     *
+     * complete UTC time when user\'s asset is deduct from withdrawing, only if status =  6(success)
      * @type {string}
      * @memberof WithdrawHistoryResponseInner
      */

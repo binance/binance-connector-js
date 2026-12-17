@@ -74,7 +74,7 @@ export interface DepositHistoryResponseInner {
      */
     insertTime?: number | bigint;
     /**
-     *
+     * represents deposit completion datetime, available for deposits after 6-Mar-2025.
      * @type {number | bigint}
      * @memberof DepositHistoryResponseInner
      */
@@ -104,7 +104,7 @@ export interface DepositHistoryResponseInner {
      */
     walletType?: number | bigint;
     /**
-     *
+     * 0: travel rule not required OR info already provided and funds ready to use, 1: travel rule required to provide deposit info
      * @type {number | bigint}
      * @memberof DepositHistoryResponseInner
      */

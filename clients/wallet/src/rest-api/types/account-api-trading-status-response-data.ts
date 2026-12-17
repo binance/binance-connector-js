@@ -25,13 +25,13 @@ import type { AccountApiTradingStatusResponseDataTriggerCondition } from './acco
  */
 export interface AccountApiTradingStatusResponseData {
     /**
-     *
+     * API trading function is locked or not
      * @type {boolean}
      * @memberof AccountApiTradingStatusResponseData
      */
     isLocked?: boolean;
     /**
-     *
+     * If API trading function is locked, this is the planned recover time
      * @type {number | bigint}
      * @memberof AccountApiTradingStatusResponseData
      */

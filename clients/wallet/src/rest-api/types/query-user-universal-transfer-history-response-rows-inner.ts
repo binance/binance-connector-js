@@ -38,7 +38,7 @@ export interface QueryUserUniversalTransferHistoryResponseRowsInner {
      */
     type?: string;
     /**
-     *
+     * status: CONFIRMED / FAILED / PENDING
      * @type {string}
      * @memberof QueryUserUniversalTransferHistoryResponseRowsInner
      */

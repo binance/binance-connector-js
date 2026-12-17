@@ -20,25 +20,25 @@
  */
 export interface WithdrawHistoryV1ResponseInner {
     /**
-     *
+     * Withdrawal id in Binance
      * @type {string}
      * @memberof WithdrawHistoryV1ResponseInner
      */
     id?: string;
     /**
-     *
+     * Travel rule record id
      * @type {number | bigint}
      * @memberof WithdrawHistoryV1ResponseInner
      */
     trId?: number | bigint;
     /**
-     *
+     * withdrawal amount
      * @type {string}
      * @memberof WithdrawHistoryV1ResponseInner
      */
     amount?: string;
     /**
-     *
+     * only available for sAPI requests
      * @type {string}
      * @memberof WithdrawHistoryV1ResponseInner
      */
@@ -50,13 +50,13 @@ export interface WithdrawHistoryV1ResponseInner {
      */
     coin?: string;
     /**
-     *
+     * Capital withdrawal status, only available for sAPI requests. 0: Email Sent, 1: Cancelled, 2: Awaiting Approval, 3: Rejected, 4: Processing, 6: Completed, 7: Pending Top-Up
      * @type {number | bigint}
      * @memberof WithdrawHistoryV1ResponseInner
      */
     withdrawalStatus?: number | bigint;
     /**
-     *
+     * Travel rule status.
      * @type {number | bigint}
      * @memberof WithdrawHistoryV1ResponseInner
      */
@@ -68,13 +68,13 @@ export interface WithdrawHistoryV1ResponseInner {
      */
     address?: string;
     /**
-     *
+     * withdrawal transaction id
      * @type {string}
      * @memberof WithdrawHistoryV1ResponseInner
      */
     txId?: string;
     /**
-     *
+     * UTC time
      * @type {string}
      * @memberof WithdrawHistoryV1ResponseInner
      */
@@ -86,49 +86,49 @@ export interface WithdrawHistoryV1ResponseInner {
      */
     network?: string;
     /**
-     *
+     * 1 for internal transfer, 0 for external transfer, only available for sAPI requests
      * @type {number | bigint}
      * @memberof WithdrawHistoryV1ResponseInner
      */
     transferType?: number | bigint;
     /**
-     *
+     * will not be returned if there\'s no withdrawOrderId for this withdraw, only available for sAPI requests
      * @type {string}
      * @memberof WithdrawHistoryV1ResponseInner
      */
     withdrawOrderId?: string;
     /**
-     *
+     * reason for withdrawal failure, only available for sAPI requests
      * @type {string}
      * @memberof WithdrawHistoryV1ResponseInner
      */
     info?: string;
     /**
-     *
+     * confirm times for withdraw, only available for sAPI requests
      * @type {number | bigint}
      * @memberof WithdrawHistoryV1ResponseInner
      */
     confirmNo?: number | bigint;
     /**
-     *
+     * 1: Funding Wallet 0:Spot Wallet, only available for sAPI requests
      * @type {number | bigint}
      * @memberof WithdrawHistoryV1ResponseInner
      */
     walletType?: number | bigint;
     /**
-     *
+     * only available for sAPI requests
      * @type {string}
      * @memberof WithdrawHistoryV1ResponseInner
      */
     txKey?: string;
     /**
-     *
+     * The answers of the questionnaire
      * @type {string}
      * @memberof WithdrawHistoryV1ResponseInner
      */
     questionnaire?: string;
     /**
-     *
+     * complete UTC time when user\'s asset is deduct from withdrawing, only if status =  6(success)
      * @type {string}
      * @memberof WithdrawHistoryV1ResponseInner
      */

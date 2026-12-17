@@ -55,7 +55,7 @@ export interface DepositHistoryV2ResponseInner {
      */
     depositStatus?: number | bigint;
     /**
-     *
+     * 0:PASS,2:REJECTED,3:PENDING,-1:FAILED
      * @type {number | bigint}
      * @memberof DepositHistoryV2ResponseInner
      */
@@ -91,7 +91,7 @@ export interface DepositHistoryV2ResponseInner {
      */
     confirmTimes?: string;
     /**
-     *
+     * true: This deposit require user to answer questionnaire to get it credited, false: This deposit doesn\'t require user to answer questionnaire as it\'s already completed or information has been verified
      * @type {boolean}
      * @memberof DepositHistoryV2ResponseInner
      */
