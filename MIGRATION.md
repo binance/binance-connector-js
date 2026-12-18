@@ -20,7 +20,7 @@ If you were using the old connector, remove it from your project:
 ```bash
 npm uninstall @binance/connector @binance/connector-typescript @binance/futures-connector
 ```
-
+flap
 ### **Step 2: Install the New Modular Connectors**
 
 Install the required connector(s):
